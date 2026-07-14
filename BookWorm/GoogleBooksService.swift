@@ -28,11 +28,17 @@ struct GoogleBooksService {
 
     private let session: URLSession
     private let apiKey: String?
+    private let bundleIdentifier: String?
     private let maximumAttempts = 5
 
-    init(session: URLSession = .shared, apiKey: String? = nil) {
+    init(
+        session: URLSession = .shared,
+        apiKey: String? = nil,
+        bundleIdentifier: String? = Bundle.main.bundleIdentifier
+    ) {
         self.session = session
         self.apiKey = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.bundleIdentifier = bundleIdentifier
     }
 
     func search(
@@ -50,7 +56,8 @@ struct GoogleBooksService {
             URLQueryItem(name: "orderBy", value: orderBy.rawValue),
             URLQueryItem(name: "printType", value: "books"),
             URLQueryItem(name: "startIndex", value: String(max(0, startIndex))),
-            URLQueryItem(name: "maxResults", value: String(min(max(1, maxResults), 40)))
+            URLQueryItem(name: "maxResults", value: String(min(max(1, maxResults), 40))),
+            URLQueryItem(name: "prettyPrint", value: "false")
         ]
 
         if let apiKey, !apiKey.isEmpty {
@@ -60,16 +67,26 @@ struct GoogleBooksService {
         components?.queryItems = queryItems
         guard let url = components?.url else { throw ServiceError.invalidQuery }
 
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        if let apiKey, !apiKey.isEmpty, let bundleIdentifier, !bundleIdentifier.isEmpty {
+            request.setValue(bundleIdentifier, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
+        }
+
         var attempt = 1
         while true {
-            let (data, response) = try await session.data(from: url)
+            let (data, response) = try await session.data(for: request)
             guard let response = response as? HTTPURLResponse else {
                 throw ServiceError.invalidResponse
             }
 
             if (200...299).contains(response.statusCode) {
-                let result = try JSONDecoder().decode(VolumesResponse.self, from: data)
-                return (result.items ?? []).map(\.book)
+                do {
+                    let result = try JSONDecoder().decode(VolumesResponse.self, from: data)
+                    return (result.items ?? []).compactMap { $0.value?.book }
+                } catch {
+                    throw ServiceError.invalidResponse
+                }
             }
 
             guard response.statusCode == 503 else {
@@ -108,35 +125,45 @@ struct GoogleBooksService {
 }
 
 private struct VolumesResponse: Decodable {
-    let items: [Volume]?
+    let items: [LossyVolume]?
+}
+
+private struct LossyVolume: Decodable {
+    let value: Volume?
+
+    init(from decoder: Decoder) throws {
+        value = try? Volume(from: decoder)
+    }
 }
 
 private struct Volume: Decodable {
     let id: String
-    let volumeInfo: VolumeInfo
+    let volumeInfo: VolumeInfo?
 
     var book: Book {
-        Book(
+        let title = volumeInfo?.title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let displayTitle = title.flatMap { $0.isEmpty ? nil : $0 } ?? "Untitled Book"
+        return Book(
             id: id,
-            title: volumeInfo.title,
-            authors: volumeInfo.authors ?? [],
-            description: volumeInfo.description,
-            publisher: volumeInfo.publisher,
-            publishedDate: volumeInfo.publishedDate,
-            pageCount: volumeInfo.pageCount,
-            categories: volumeInfo.categories ?? [],
-            averageRating: volumeInfo.averageRating,
-            ratingsCount: volumeInfo.ratingsCount,
-            thumbnailURL: volumeInfo.imageLinks?.bestImageURL,
-            previewURL: volumeInfo.previewLink.flatMap(URL.init(string:)),
-            informationURL: volumeInfo.infoLink.flatMap(URL.init(string:)),
-            isbn13: volumeInfo.industryIdentifiers?.first(where: { $0.type == "ISBN_13" })?.identifier
+            title: displayTitle,
+            authors: volumeInfo?.authors ?? [],
+            description: volumeInfo?.description,
+            publisher: volumeInfo?.publisher,
+            publishedDate: volumeInfo?.publishedDate,
+            pageCount: volumeInfo?.pageCount,
+            categories: volumeInfo?.categories ?? [],
+            averageRating: volumeInfo?.averageRating,
+            ratingsCount: volumeInfo?.ratingsCount,
+            thumbnailURL: volumeInfo?.imageLinks?.bestImageURL,
+            previewURL: volumeInfo?.previewLink.flatMap(URL.init(string:)),
+            informationURL: volumeInfo?.infoLink.flatMap(URL.init(string:)),
+            isbn13: volumeInfo?.industryIdentifiers?.first(where: { $0.type == "ISBN_13" })?.identifier
         )
     }
 }
 
 private struct VolumeInfo: Decodable {
-    let title: String
+    let title: String?
     let authors: [String]?
     let description: String?
     let publisher: String?
