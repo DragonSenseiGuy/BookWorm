@@ -9,6 +9,10 @@ struct VideoFeedView: View {
 
     let reels = AppContent.reels
 
+    init(initialReelID: String? = nil) {
+        _activeID = State(initialValue: initialReelID)
+    }
+
     var body: some View {
         GeometryReader { geo in
             // GeometryReader respects the safe area here, so `insets` are the real
@@ -46,6 +50,7 @@ struct VideoFeedView: View {
 // MARK: - Single Reel Page
 
 struct ReelPage: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let reel: Reel
     let isActive: Bool
     let safeArea: EdgeInsets
@@ -158,7 +163,7 @@ struct ReelPage: View {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 44, height: 44)
                         .background(controlBackground, in: .circle)
                 }
                 .accessibilityLabel("Close trailers")
@@ -177,7 +182,7 @@ struct ReelPage: View {
                         Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                             .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(.white)
-                            .frame(width: 40, height: 40)
+                            .frame(width: 44, height: 44)
                             .background(controlBackground, in: .circle)
                     }
                     .accessibilityLabel(isMuted ? "Unmute video" : "Mute video")
@@ -198,8 +203,11 @@ struct ReelPage: View {
             .frame(width: 84, height: 84)
             .background(controlBackground, in: .circle)
             .opacity(isPlaying ? 0 : 1)
-            .scaleEffect(isPlaying ? 0.6 : 1)
-            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: isPlaying)
+            .scaleEffect(reduceMotion || !isPlaying ? 1 : 0.6)
+            .animation(
+                reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7),
+                value: isPlaying
+            )
     }
 
     // MARK: Right action rail
@@ -216,7 +224,7 @@ struct ReelPage: View {
                         background: controlBackground,
                         tint: liked ? Color(red: 0.95, green: 0.3, blue: 0.4) : nil,
                         accessibilityLabel: liked ? "Unlike \(reel.title)" : "Like \(reel.title)"
-                    ) { withAnimation(.bouncy) { liked.toggle() } }
+                    ) { withAnimation(reduceMotion ? nil : .bouncy) { liked.toggle() } }
 
                     ShareLink(item: shareText) {
                         RailButtonContent(
@@ -233,7 +241,7 @@ struct ReelPage: View {
                         background: controlBackground,
                         tint: bookmarked ? Color(red: 0.95, green: 0.7, blue: 0.2) : nil,
                         accessibilityLabel: bookmarked ? "Remove \(reel.title) bookmark" : "Bookmark \(reel.title)"
-                    ) { withAnimation(.bouncy) { bookmarked.toggle() } }
+                    ) { withAnimation(reduceMotion ? nil : .bouncy) { bookmarked.toggle() } }
                 }
                 .padding(.trailing, 14)
             }
@@ -320,7 +328,7 @@ struct ReelPage: View {
         } else {
             player.play()
         }
-        withAnimation(.snappy) {
+        withAnimation(reduceMotion ? nil : .snappy) {
             isPlaying.toggle()
         }
     }

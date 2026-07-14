@@ -4,8 +4,12 @@ import SwiftUI
 
 enum Theme {
     static let background = Color(uiColor: .systemGroupedBackground)
-    static let ring = Color(red: 0.28, green: 0.27, blue: 0.85)
+    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
+    static let accent = Color(red: 0.48, green: 0.25, blue: 0.64)
+    static let ring = accent
     static let searchField = Color(uiColor: .secondarySystemBackground)
+    static let warmPaper = Color(red: 0.97, green: 0.95, blue: 0.91)
+    static let warmHighlight = Color(red: 0.94, green: 0.88, blue: 0.82)
 }
 
 // MARK: - Placeholder Book Cover

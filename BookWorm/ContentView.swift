@@ -12,14 +12,27 @@ struct ContentView: View {
                 .tabItem {
                     Label("Saved", systemImage: "bookmark")
                 }
+
+            SellView()
+                .tabItem {
+                    Label("Sell", systemImage: "tag")
+                }
+
+            BuyView()
+                .tabItem {
+                    Label("Buy", systemImage: "storefront")
+                }
         }
+        .tint(Theme.accent)
     }
 }
 
 struct HomeView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showReels = false
+    @State private var selectedReelID: String?
     @State private var selectedGenre: UUID?
     @State private var catalog = CatalogStore()
     // Preserved across the full-screen reel cover so home returns where it left off.
@@ -31,7 +44,7 @@ struct HomeView: View {
                 backgroundWash
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 36) {
+                    VStack(alignment: .leading, spacing: 32) {
                         header
                         searchBar
                         continueReadingSection
@@ -42,6 +55,7 @@ struct HomeView: View {
                     }
                     .padding(.bottom, 32)
                 }
+                .scrollBounceBehavior(.always)
                 .scrollPosition($scrollPosition)
                 .refreshable {
                     await catalog.refresh()
@@ -58,7 +72,7 @@ struct HomeView: View {
             catalog.cancelRequest()
         }
         .fullScreenCover(isPresented: $showReels) {
-            VideoFeedView()
+            VideoFeedView(initialReelID: selectedReelID)
         }
     }
 
@@ -67,18 +81,11 @@ struct HomeView: View {
             if colorScheme == .dark {
                 Theme.background
             } else {
-                TimelineView(.animation) { context in
-                    let time = context.date.timeIntervalSinceReferenceDate
-                    GeometryReader { geo in
-                        Rectangle()
-                            .colorEffect(
-                                ShaderLibrary.lightBrownWash(
-                                    .float2(geo.size),
-                                    .float(time)
-                                )
-                            )
-                    }
-                }
+                LinearGradient(
+                    colors: [Theme.warmPaper, Theme.warmHighlight.opacity(0.75), Theme.warmPaper],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
             }
         }
         .ignoresSafeArea()
@@ -87,9 +94,20 @@ struct HomeView: View {
     // MARK: - Header
 
     private var header: some View {
-        Text("Bookworm")
-            .font(.system(.largeTitle, design: .serif, weight: .bold))
-            .frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("BOOKWORM")
+                .font(.caption.weight(.bold))
+                .tracking(1.4)
+                .foregroundStyle(Theme.accent)
+
+            Text("Find your next story")
+                .font(.system(.largeTitle, design: .serif, weight: .bold))
+
+            Text("Discover books to read, save, and remember.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .accessibilityAddTraits(.isHeader)
@@ -130,7 +148,7 @@ struct HomeView: View {
                         ForEach(AppContent.genres) { genre in
                             let isSelected = selectedGenre == genre.id
                             Button {
-                                withAnimation(.bouncy) {
+                                withAnimation(reduceMotion ? nil : .bouncy) {
                                     selectedGenre = isSelected ? nil : genre.id
                                 }
                                 Task {
@@ -152,10 +170,12 @@ struct HomeView: View {
                             }
                             .glassEffect(
                                 isSelected
-                                    ? .regular.tint(genre.tint).interactive()
+                                    ? .regular.tint(Theme.accent).interactive()
                                     : .regular.interactive(),
                                 in: .capsule
                             )
+                            .accessibilityLabel("\(genre.name) books")
+                            .accessibilityValue(isSelected ? "Selected" : "Not selected")
                         }
                     }
                     .padding(.horizontal, 20)
@@ -265,7 +285,7 @@ struct HomeView: View {
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 42)
+                .frame(minHeight: 220)
             } else if catalog.books.isEmpty && catalog.errorMessage == nil {
                 CatalogMessage(
                     symbol: "books.vertical",
@@ -301,11 +321,14 @@ struct HomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 14) {
                     ForEach(AppContent.reels) { reel in
-                        Button { showReels = true } label: {
+                        Button {
+                            selectedReelID = reel.id
+                            showReels = true
+                        } label: {
                             WatchCard(reel: reel)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Watch \(reel.title) by \(reel.author)")
+                        .accessibilityLabel("Watch \(reel.format), \(reel.title) by \(reel.author)")
                     }
                 }
                 .padding(.horizontal, 20)
@@ -323,11 +346,16 @@ struct SavedBooksView: View {
         NavigationStack {
             Group {
                 if library.savedBooks.isEmpty {
-                    ContentUnavailableView(
-                        "No Saved Books",
-                        systemImage: "bookmark",
-                        description: Text("Books you save will appear here.")
-                    )
+                    ContentUnavailableView {
+                        Label("Build Your Library", systemImage: "books.vertical")
+                    } description: {
+                        Text("Save books you want to read and they’ll stay close at hand.")
+                    } actions: {
+                        NavigationLink("Find Books") {
+                            SearchResultsView()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 16) {
@@ -379,10 +407,15 @@ struct SearchResultsView: View {
             }
         }
         .background(Theme.background)
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .searchable(text: $searchText, prompt: "Title, author, ISBN, or subject")
+        .searchable(
+            text: $searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Title, author, ISBN, or subject"
+        )
         .onChange(of: searchText) { _, newValue in
             if let submittedQuery, newValue != submittedQuery {
                 self.submittedQuery = nil
@@ -455,13 +488,13 @@ struct SearchResultsView: View {
                         submit(query)
                     } label: {
                         HStack(spacing: 14) {
-                            Image(systemName: "arrow.up.left")
+                            Image(systemName: "magnifyingglass")
                                 .foregroundStyle(.secondary)
                                 .frame(width: 24)
                             Text(query)
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Image(systemName: "magnifyingglass")
+                            Image(systemName: "arrow.right")
                                 .foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())
@@ -573,7 +606,7 @@ struct SearchResultRow: View {
                 .padding(.top, 4)
         }
         .padding(14)
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(book.title), \(book.authorText)")
     }
@@ -732,46 +765,53 @@ struct WatchCard: View {
     @ScaledMetric(relativeTo: .headline) private var cardHeight = 180
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(LinearGradient(
-                colors: [Color(red: 0.95, green: 0.85, blue: 0.8), Color(red: 0.9, green: 0.6, blue: 0.55)],
+        ZStack {
+            LifeExperimentCover(showTitle: false)
+
+            LinearGradient(
+                colors: [.black.opacity(0.05), .black.opacity(0.15), .black.opacity(0.78)],
                 startPoint: .top,
                 endPoint: .bottom
-            ))
+            )
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(reel.format.uppercased())
+                    .font(.caption2.weight(.bold))
+                    .tracking(0.8)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(.ultraThinMaterial, in: Capsule())
+
+                Spacer()
+
+                Image(systemName: "play.fill")
+                    .font(.headline.weight(.bold))
+                    .frame(width: 44, height: 44)
+                    .background(.white, in: Circle())
+                    .foregroundStyle(.black)
+
+                Text(reel.title)
+                    .font(.system(.headline, design: .serif, weight: .bold))
+                    .lineLimit(2)
+                Text(reel.tagline)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(2)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(12)
+        }
             .frame(
                 width: max(cardWidth, horizontalSizeClass == .regular ? 180 : 0),
                 height: max(cardHeight, horizontalSizeClass == .regular ? 220 : 0)
             )
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
-                VStack(spacing: 8) {
-                    Text(reel.format)
-                        .font(.system(.headline, design: .serif, weight: .heavy))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                    Text(reel.title)
-                        .font(.caption.bold())
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                    Spacer()
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(.black.opacity(0.7))
-                        .frame(width: 44, height: 44)
-                        .background(.white.opacity(0.9), in: Circle())
-                    Spacer()
-                    Text(reel.tagline)
-                        .font(.caption2)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                    Text(reel.author)
-                        .font(.caption2.bold())
-                        .lineLimit(2)
-                }
-                .foregroundStyle(.black)
-                .padding(12)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(.white.opacity(0.22), lineWidth: 0.5)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
+            .shadow(color: .black.opacity(0.16), radius: 6, y: 3)
     }
 }
 

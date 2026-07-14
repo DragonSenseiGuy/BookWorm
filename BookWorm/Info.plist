@@ -4,5 +4,9 @@
 <dict>
 	<key>GoogleBooksAPIKey</key>
 	<string>$(GOOGLE_BOOKS_API_KEY)</string>
+	<key>SupabaseAnonKey</key>
+	<string>$(SUPABASE_ANON_KEY)</string>
+	<key>SupabaseURL</key>
+	<string>$(SUPABASE_URL)</string>
 </dict>
 </plist>

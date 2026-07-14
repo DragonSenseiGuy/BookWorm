@@ -1,0 +1,8 @@
+// Safe defaults keep builds working until local Supabase credentials are added.
+GOOGLE_BOOKS_API_KEY =
+SUPABASE_URL =
+SUPABASE_ANON_KEY =
+
+// This file is intentionally ignored by Git. Copy Local.xcconfig.example to
+// Local.xcconfig and replace its placeholders for a configured local build.
+#include? "Local.xcconfig"

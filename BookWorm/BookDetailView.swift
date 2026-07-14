@@ -148,9 +148,12 @@ struct BookDetailView: View {
             )
             .tint(Theme.ring)
             .accessibilityLabel("Reading progress")
+            .accessibilityValue(
+                Text(library.progress(for: book), format: .percent.precision(.fractionLength(0)))
+            )
         }
         .padding(16)
-        .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     @ViewBuilder
@@ -173,7 +176,7 @@ struct BookDetailView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
