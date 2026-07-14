@@ -96,13 +96,6 @@ final class MarketplaceStore {
         persist()
     }
 
-    func checkout() {
-        let purchasedIDs = Set(cartListingIDs)
-        listings.removeAll { purchasedIDs.contains($0.id) }
-        cartListingIDs.removeAll()
-        persist()
-    }
-
     private func restore() {
         guard
             let data = defaults.data(forKey: storageKey),

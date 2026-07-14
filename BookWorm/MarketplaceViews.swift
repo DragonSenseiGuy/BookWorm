@@ -604,7 +604,6 @@ private struct CartView: View {
                     }
                     .safeAreaInset(edge: .bottom) {
                         Button {
-                            marketplace.checkout()
                             showingConfirmation = true
                         } label: {
                             Text("Checkout")
@@ -625,10 +624,11 @@ private struct CartView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .alert("Order placed", isPresented: $showingConfirmation) {
-                Button("Done") { dismiss() }
+            .alert("Online checkout is not configured yet", isPresented: $showingConfirmation) {
+                Button("OK", role: .cancel) {}
             } message: {
-                Text("Your books are on their way.")
+                // Real checkout requires trusted server logic and verified payment webhooks.
+                Text("Your cart has not been submitted and no payment was taken.")
             }
         }
     }
