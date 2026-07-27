@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(AuthenticationStore.self) private var authentication
+    @Environment(MarketplaceStore.self) private var marketplace
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some View {
         TabView {
             HomeView()
@@ -13,17 +17,38 @@ struct ContentView: View {
                     Label("Saved", systemImage: "bookmark")
                 }
 
-            SellView()
+            AuthenticationGate(title: "Sell", systemImage: "tag") {
+                SellView()
+            }
                 .tabItem {
                     Label("Sell", systemImage: "tag")
                 }
 
-            BuyView()
+            AuthenticationGate(title: "Buy", systemImage: "storefront") {
+                BuyView()
+            }
                 .tabItem {
                     Label("Buy", systemImage: "storefront")
                 }
         }
         .tint(Theme.accent)
+        .onChange(of: authentication.userID, initial: true) { _, newUserID in
+            marketplace.prepare(for: newUserID)
+        }
+        .task(id: authentication.userID) {
+            guard let userID = authentication.userID else { return }
+            marketplace.prepare(for: userID)
+            marketplace.startRealtime(for: userID)
+        }
+        .onChange(of: authentication.userID) { oldUserID, newUserID in
+            if oldUserID != nil, newUserID == nil {
+                marketplace.clearUserSpecificState()
+            }
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            guard newPhase == .active, let userID = authentication.userID else { return }
+            Task { await marketplace.refreshWhenActive(for: userID) }
+        }
     }
 }
 
@@ -37,6 +62,19 @@ struct HomeView: View {
     @State private var catalog = CatalogStore()
     // Preserved across the full-screen reel cover so home returns where it left off.
     @State private var scrollPosition = ScrollPosition(edge: .top)
+
+    private var bundledReels: [Reel] {
+        AppContent.reels.filter { reel in
+            let resource = reel.videoFilename as NSString
+            let name = resource.deletingPathExtension
+            let fileExtension = resource.pathExtension
+            return Bundle.main.url(
+                forResource: name,
+                withExtension: fileExtension,
+                subdirectory: "Videos"
+            ) != nil || Bundle.main.url(forResource: name, withExtension: fileExtension) != nil
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -314,24 +352,27 @@ struct HomeView: View {
 
     // MARK: - Watch
 
+    @ViewBuilder
     private var watchSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            sectionHeader("Watch")
+        if !bundledReels.isEmpty {
+            VStack(alignment: .leading, spacing: 16) {
+                sectionHeader("Watch")
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 14) {
-                    ForEach(AppContent.reels) { reel in
-                        Button {
-                            selectedReelID = reel.id
-                            showReels = true
-                        } label: {
-                            WatchCard(reel: reel)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) {
+                        ForEach(bundledReels) { reel in
+                            Button {
+                                selectedReelID = reel.id
+                                showReels = true
+                            } label: {
+                                WatchCard(reel: reel)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Watch \(reel.format), \(reel.title) by \(reel.author)")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Watch \(reel.format), \(reel.title) by \(reel.author)")
                     }
+                    .padding(.horizontal, 20)
                 }
-                .padding(.horizontal, 20)
             }
         }
     }

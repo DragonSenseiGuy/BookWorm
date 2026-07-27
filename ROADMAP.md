@@ -112,70 +112,70 @@ This document is the source of truth for replacing the BookWorm mockup with a wo
 
 ## Phase 8 — Authentication and session lifecycle
 
-**Status: Not started**
+**Status: Complete**
 
 **Goal:** Give marketplace users stable identities before server listings are enabled.
 
-- [ ] Add an observable authentication store shared through the SwiftUI environment.
-- [ ] Restore the existing Supabase session on launch and respond to auth-state changes.
-- [ ] Add a small native SwiftUI email/password sign-up and sign-in screen.
-- [ ] Validate input and show useful authentication errors without exposing tokens or credentials.
-- [ ] Gate Buy and Sell behind authentication while leaving Home and Saved available.
-- [ ] Add a discoverable sign-out action in the marketplace UI.
-- [ ] Cancel user-specific tasks and clear user-specific marketplace state on sign-out.
-- [ ] Keep the auth boundary suitable for adding Sign in with Apple later without rewriting marketplace code.
-- [ ] Verify sign-up, sign-in, session restoration, and sign-out using a Supabase test project.
-- [ ] Verify the app builds.
+- [x] Add an observable authentication store shared through the SwiftUI environment.
+- [x] Restore the existing Supabase session on launch and respond to auth-state changes.
+- [x] Add a small native SwiftUI email/password sign-up and sign-in screen.
+- [x] Validate input and show useful authentication errors without exposing tokens or credentials.
+- [x] Gate Buy and Sell behind authentication while leaving Home and Saved available.
+- [x] Add a discoverable sign-out action in the marketplace UI.
+- [x] Cancel user-specific tasks and clear user-specific marketplace state on sign-out.
+- [x] Keep the auth boundary suitable for adding Sign in with Apple later without rewriting marketplace code.
+- [x] Verify sign-up, sign-in, session restoration, and sign-out using a Supabase test project.
+- [x] Verify the app builds.
 
 **Stop condition:** Stop when authentication is working and verified. Marketplace listings must still use the existing local implementation until Phase 9.
 
 ## Phase 9 — Server-backed listing CRUD
 
-**Status: Not started**
+**Status: Complete**
 
 **Goal:** Replace local listing storage with secure Supabase reads and writes.
 
-- [ ] Change listing prices from `Double` to integer cents and retain USD display formatting.
-- [ ] Add seller ID, listing status, and server timestamps to the app listing model.
-- [ ] Add explicit database DTOs matching Supabase snake-case columns.
-- [ ] Convert DTOs to and from `Book`/`BookListing` in one mapping boundary.
-- [ ] Introduce a focused marketplace repository supporting:
+- [x] Change listing prices from `Double` to integer cents and retain USD display formatting.
+- [x] Add seller ID, listing status, and server timestamps to the app listing model.
+- [x] Add explicit database DTOs matching Supabase snake-case columns.
+- [x] Convert DTOs to and from `Book`/`BookListing` in one mapping boundary.
+- [x] Introduce a focused marketplace repository supporting:
   - Fetching available listings.
   - Fetching the authenticated seller’s listings.
   - Creating a listing.
   - Updating a listing.
   - Removing a listing.
-- [ ] Refactor `MarketplaceStore` to expose separate `availableListings` and `myListings` collections.
-- [ ] Make Sell display only the current user’s listings.
-- [ ] Make Buy display available listings and prevent users from adding their own listings to the cart.
-- [ ] Preserve Google Books live search, book selection, notes, listing details, editing, and adaptive layouts.
-- [ ] Only dismiss create/edit UI after Supabase confirms the mutation.
-- [ ] Add loading, saving, empty, offline, error, and retry states.
-- [ ] Keep cart IDs in local storage and discard IDs for missing or unavailable listings.
-- [ ] Remove listing persistence from `UserDefaults`; do not migrate prototype listings to production automatically.
-- [ ] Verify create, read, edit, and remove operations with two different accounts.
-- [ ] Verify RLS rejects attempts to edit or remove another seller’s listing.
-- [ ] Verify the app builds.
+- [x] Refactor `MarketplaceStore` to expose separate `availableListings` and `myListings` collections.
+- [x] Make Sell display only the current user’s listings.
+- [x] Make Buy display available listings, excluding the current seller’s own listings.
+- [x] Preserve Google Books live search, book selection, notes, listing details, editing, and adaptive layouts.
+- [x] Only dismiss create/edit UI after Supabase confirms the mutation.
+- [x] Add loading, saving, empty, offline, error, and retry states.
+- [x] Keep cart IDs in local storage and discard IDs for missing or unavailable listings.
+- [x] Remove listing persistence from `UserDefaults`; do not migrate prototype listings to production automatically.
+- [x] Verify create, read, edit, and remove operations with two different accounts.
+- [x] Verify RLS rejects attempts to edit or remove another seller’s listing.
+- [x] Verify the app builds.
 
 **Stop condition:** Stop after secure CRUD works through explicit refreshes. Do not add Realtime subscriptions in this phase.
 
 ## Phase 10 — Realtime synchronization and recovery
 
-**Status: Not started**
+**Status: In progress — implementation and iOS build complete; live two-client verification blocked on human setup**
 
 **Goal:** Make listing changes appear on other running app instances automatically and recover cleanly from disconnects.
 
-- [ ] Subscribe to listing insert, update, and delete events using the current official Supabase Swift Realtime API.
-- [ ] Reconcile changes by listing UUID without duplicates.
-- [ ] Remove sold, removed, and deleted listings from Buy and from local carts.
-- [ ] Reflect edits on other devices without requiring navigation resets.
-- [ ] Avoid duplicate subscriptions when views reappear.
-- [ ] Cancel subscriptions and request tasks when users sign out or switch accounts.
-- [ ] Re-fetch canonical state after reconnecting and when the app becomes active.
-- [ ] Add pull-to-refresh to Buy and Sell as a manual recovery path.
-- [ ] Handle malformed events and temporary network failures without destroying currently visible data.
+- [x] Subscribe to listing insert, update, and delete events using the current official Supabase Swift Realtime API.
+- [x] Reconcile changes by listing UUID without duplicates.
+- [x] Remove sold, removed, and deleted listings from Buy and from local carts.
+- [x] Reflect edits on other devices without requiring navigation resets.
+- [x] Avoid duplicate subscriptions when views reappear.
+- [x] Cancel subscriptions and request tasks when users sign out or switch accounts.
+- [x] Re-fetch canonical state after reconnecting and when the app becomes active.
+- [x] Add pull-to-refresh to Buy and Sell as a manual recovery path.
+- [x] Handle malformed events and temporary network failures without destroying currently visible data.
 - [ ] Test create, edit, and remove propagation between two simulators signed into different accounts.
-- [ ] Verify the app builds.
+- [x] Verify the app builds.
 
 **Stop condition:** Stop after Realtime and reconnect behavior are verified. Do not implement payments or server-backed orders.
 
@@ -211,9 +211,14 @@ Complete these actions when the corresponding phase requests them. Never commit 
 - [ ] Create a Supabase project in the dashboard. (Phase 7 human setup)
 - [ ] Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`, then replace the placeholders with the Google Books API key, Supabase project URL, and publishable/anon key. Keep the `$()` URL escape shown in the example. (Phase 7 human setup)
 - [ ] Run `supabase/migrations/20260714000000_create_listings.sql` in the project's SQL Editor, or apply it with the Supabase CLI. It also enables `listings` in the `supabase_realtime` publication. (Phase 7 human setup)
-- [ ] Confirm email/password authentication is enabled before verifying Phase 8.
-- [ ] Confirm `listings` is enabled for Realtime before verifying Phase 10.
-- [ ] Create two test accounts for seller/buyer smoke testing.
+- [x] Confirm email/password authentication is enabled before verifying Phase 8. (Confirmed through the configured project's Auth settings endpoint on 2026-07-14.)
+- [x] Complete the Phase 8 live account smoke test: sign up, sign in, relaunch to confirm session restoration, add an item to the local cart, then sign out and confirm the cart is cleared. (User verified on 2026-07-14.)
+- [ ] In Supabase Dashboard → Authentication → URL Configuration, add `bookworm://auth/callback` to Redirect URLs. Keep the production Site URL on an HTTPS domain; the app passes this allow-listed deep link specifically for email confirmation. Then verify a fresh confirmation link opens BookWorm and signs the user in. (Phase 8 production setup)
+- [ ] Apply `supabase/migrations/20260715000000_add_listing_invalidations.sql`, which adds an ID-only Realtime invalidation feed so RLS-hidden sold, reserved, removed, and deleted listings disappear immediately for buyers. The migration also enables that table for Realtime. (Phase 10 human setup; the Supabase CLI is unavailable in this workspace.)
+- [ ] Confirm both `listings` and `listing_invalidations` are enabled for Realtime before verifying Phase 10.
+- [ ] Complete the Phase 10 live smoke test in two simulators: sign in as different accounts, then verify create, edit, remove, disconnect/reconnect, foreground refresh, and stale-cart removal propagate without a navigation reset. (Blocked until the Phase 10 migration is applied and test accounts are entered interactively.)
+- [x] Create two test accounts for seller/buyer smoke testing. (User confirmed Phase 9 completion on 2026-07-15.)
+- [x] Complete Phase 9 live verification after applying the listings migration: create/read/edit/remove with both accounts, then confirm the buyer account cannot edit or remove the seller account’s listing. (User confirmed on 2026-07-15.)
 
 ## Future roadmap — Real orders and payments
 

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SellView: View {
+    @Environment(AuthenticationStore.self) private var authentication
     @Environment(MarketplaceStore.self) private var marketplace
     @State private var isAddingListing = false
     @State private var editingListing: BookListing?
@@ -9,6 +10,13 @@ struct SellView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    if let errorMessage = marketplace.errorMessage {
+                        MarketplaceErrorBanner(message: errorMessage) {
+                            guard let userID = authentication.userID else { return }
+                            Task { await marketplace.refresh(for: userID) }
+                        }
+                    }
+
                     Button {
                         isAddingListing = true
                     } label: {
@@ -38,7 +46,11 @@ struct SellView: View {
                         Text("Your listings")
                             .font(.system(.title2, design: .serif, weight: .bold))
 
-                        if marketplace.listings.isEmpty {
+                        if marketplace.isLoading && marketplace.myListings.isEmpty {
+                            ProgressView("Loading your listings…")
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 32)
+                        } else if marketplace.myListings.isEmpty {
                             ContentUnavailableView(
                                 "Nothing for sale yet",
                                 systemImage: "tag",
@@ -51,11 +63,14 @@ struct SellView: View {
                                 columns: [GridItem(.adaptive(minimum: 145, maximum: 220), spacing: 16)],
                                 spacing: 20
                             ) {
-                                ForEach(marketplace.listings) { listing in
+                                ForEach(marketplace.myListings) { listing in
                                     SellerListingCard(
                                         listing: listing,
                                         edit: { editingListing = listing },
-                                        remove: { marketplace.removeListing(listing) }
+                                        remove: {
+                                            guard let userID = authentication.userID else { return }
+                                            Task { await marketplace.removeListing(listing, sellerID: userID) }
+                                        }
                                     )
                                 }
                             }
@@ -66,19 +81,48 @@ struct SellView: View {
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
             }
+            .refreshable {
+                guard let userID = authentication.userID else { return }
+                await marketplace.refresh(for: userID)
+            }
             .background(Theme.background)
             .navigationTitle("Sell")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Refresh", systemImage: "arrow.clockwise") {
+                        guard let userID = authentication.userID else { return }
+                        Task { await marketplace.refresh(for: userID) }
+                    }
+                    .disabled(marketplace.isLoading)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    MarketplaceAccountMenu()
+                }
+            }
             .sheet(isPresented: $isAddingListing) {
                 ListingComposerView()
             }
             .sheet(item: $editingListing) { listing in
                 ListingComposerView(listing: listing)
             }
+            .alert("Unable to remove listing", isPresented: Binding(
+                get: {
+                    marketplace.mutationErrorMessage != nil
+                        && !isAddingListing
+                        && editingListing == nil
+                },
+                set: { if !$0 { marketplace.clearMutationError() } }
+            )) {
+                Button("OK", role: .cancel) { marketplace.clearMutationError() }
+            } message: {
+                Text(marketplace.mutationErrorMessage ?? "Please try again.")
+            }
         }
     }
 }
 
 struct BuyView: View {
+    @Environment(AuthenticationStore.self) private var authentication
     @Environment(MarketplaceStore.self) private var marketplace
     @State private var searchText = ""
     @State private var showingCart = false
@@ -86,8 +130,8 @@ struct BuyView: View {
 
     private var filteredListings: [BookListing] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return marketplace.listings }
-        return marketplace.listings.filter {
+        guard !query.isEmpty else { return marketplace.availableListings }
+        return marketplace.availableListings.filter {
             $0.book.title.localizedStandardContains(query)
                 || $0.book.authorText.localizedStandardContains(query)
                 || $0.book.isbn13?.localizedStandardContains(query) == true
@@ -97,7 +141,16 @@ struct BuyView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if marketplace.listings.isEmpty {
+                if marketplace.isLoading && marketplace.availableListings.isEmpty {
+                    ProgressView("Loading books for sale…")
+                } else if let errorMessage = marketplace.errorMessage,
+                          marketplace.availableListings.isEmpty {
+                    MarketplaceErrorBanner(message: errorMessage) {
+                        guard let userID = authentication.userID else { return }
+                        Task { await marketplace.refresh(for: userID) }
+                    }
+                    .padding(20)
+                } else if marketplace.availableListings.isEmpty {
                     ContentUnavailableView {
                         Label("No books for sale", systemImage: "storefront")
                     } description: {
@@ -123,10 +176,32 @@ struct BuyView: View {
                     }
                 }
             }
+            .refreshable {
+                guard let userID = authentication.userID else { return }
+                await marketplace.refresh(for: userID)
+            }
             .background(Theme.background)
+            .safeAreaInset(edge: .top) {
+                if let errorMessage = marketplace.errorMessage,
+                   !marketplace.availableListings.isEmpty {
+                    MarketplaceErrorBanner(message: errorMessage) {
+                        guard let userID = authentication.userID else { return }
+                        Task { await marketplace.refresh(for: userID) }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                }
+            }
             .navigationTitle("Buy")
             .searchable(text: $searchText, prompt: "Find used books")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Refresh", systemImage: "arrow.clockwise") {
+                        guard let userID = authentication.userID else { return }
+                        Task { await marketplace.refresh(for: userID) }
+                    }
+                    .disabled(marketplace.isLoading)
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         showingCart = true
@@ -134,6 +209,9 @@ struct BuyView: View {
                         Label("Cart", systemImage: marketplace.cartListings.isEmpty ? "cart" : "cart.fill")
                     }
                     .badge(marketplace.cartListings.count)
+                }
+                ToolbarItem(placement: .secondaryAction) {
+                    MarketplaceAccountMenu()
                 }
             }
             .sheet(isPresented: $showingCart) {
@@ -217,20 +295,26 @@ private struct MarketplaceListingCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(listing.price, format: .currency(code: "USD"))
                         .font(.headline)
-                    Text(listing.condition.rawValue)
+                    Text(listing.condition.title)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button {
-                    marketplace.toggleCart(listing)
-                } label: {
-                    Image(systemName: marketplace.isInCart(listing) ? "checkmark" : "cart.badge.plus")
-                        .frame(width: 32, height: 32)
+                if marketplace.canAddToCart(listing) {
+                    Button {
+                        marketplace.toggleCart(listing)
+                    } label: {
+                        Image(systemName: marketplace.isInCart(listing) ? "checkmark" : "cart.badge.plus")
+                            .frame(width: 32, height: 32)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel(marketplace.isInCart(listing) ? "Remove from cart" : "Add to cart")
+                } else {
+                    Text("Your listing")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel(marketplace.isInCart(listing) ? "Remove from cart" : "Add to cart")
             }
         }
         .padding(12)
@@ -295,6 +379,7 @@ private struct MarketplaceListingDetailView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
+                if marketplace.canAddToCart(listing) {
                 Button {
                     marketplace.toggleCart(listing)
                 } label: {
@@ -309,6 +394,7 @@ private struct MarketplaceListingDetailView: View {
                 .controlSize(.large)
                 .padding()
                 .background(.bar)
+                }
             }
         }
     }
@@ -337,7 +423,7 @@ private struct MarketplaceListingDetailView: View {
             Text(listing.price, format: .currency(code: "USD"))
                 .font(.title2.bold())
                 .foregroundStyle(Theme.accent)
-            Label(listing.condition.rawValue, systemImage: "checkmark.seal")
+            Label(listing.condition.title, systemImage: "checkmark.seal")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
         }
@@ -390,6 +476,7 @@ private struct MarketplaceListingDetailView: View {
 
 private struct ListingComposerView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AuthenticationStore.self) private var authentication
     @Environment(MarketplaceStore.self) private var marketplace
     private let listing: BookListing?
     @State private var selectedBook: Book?
@@ -401,12 +488,18 @@ private struct ListingComposerView: View {
         self.listing = listing
         _selectedBook = State(initialValue: listing?.book)
         _condition = State(initialValue: listing?.condition ?? .good)
-        _price = State(initialValue: listing.map { String(format: "%.2f", $0.price) } ?? "")
+        _price = State(initialValue: listing.map { NSDecimalNumber(decimal: $0.price).stringValue } ?? "")
         _notes = State(initialValue: listing?.notes ?? "")
     }
 
-    private var parsedPrice: Double? {
-        Double(price.replacingOccurrences(of: ",", with: "."))
+    private var parsedPriceCents: Int? {
+        let normalized = price.replacingOccurrences(of: ",", with: ".")
+        guard let decimal = Decimal(string: normalized), decimal > 0 else { return nil }
+        var cents = decimal * 100
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &cents, 0, .plain)
+        guard cents == rounded, rounded <= Decimal(Int32.max) else { return nil }
+        return NSDecimalNumber(decimal: rounded).intValue
     }
 
     var body: some View {
@@ -424,7 +517,7 @@ private struct ListingComposerView: View {
                         Section("Listing details") {
                             Picker("Condition", selection: $condition) {
                                 ForEach(BookCondition.allCases) { condition in
-                                    Text(condition.rawValue).tag(condition)
+                                    Text(condition.title).tag(condition)
                                 }
                             }
                             HStack(spacing: 6) {
@@ -439,32 +532,44 @@ private struct ListingComposerView: View {
                     }
                     .safeAreaInset(edge: .bottom) {
                         Button {
-                            guard let parsedPrice else { return }
-                            if let listing {
-                                marketplace.updateListing(
-                                    listing,
-                                    book: selectedBook,
-                                    condition: condition,
-                                    price: parsedPrice,
-                                    notes: notes
-                                )
-                            } else {
-                                marketplace.addListing(
-                                    book: selectedBook,
-                                    condition: condition,
-                                    price: parsedPrice,
-                                    notes: notes
-                                )
+                            guard let priceCents = parsedPriceCents, let sellerID = authentication.userID else { return }
+                            Task {
+                                let didSave: Bool
+                                if let listing {
+                                    didSave = await marketplace.updateListing(
+                                        listing,
+                                        sellerID: sellerID,
+                                        book: selectedBook,
+                                        condition: condition,
+                                        priceCents: priceCents,
+                                        notes: notes
+                                    )
+                                } else {
+                                    didSave = await marketplace.addListing(
+                                        sellerID: sellerID,
+                                        book: selectedBook,
+                                        condition: condition,
+                                        priceCents: priceCents,
+                                        notes: notes
+                                    )
+                                }
+                                if didSave {
+                                    dismiss()
+                                }
                             }
-                            dismiss()
                         } label: {
-                            Text(listing == nil ? "Publish listing" : "Save changes")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
+                            if marketplace.isSaving {
+                                ProgressView()
+                                    .frame(maxWidth: .infinity)
+                            } else {
+                                Text(listing == nil ? "Publish listing" : "Save changes")
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity)
+                            }
                         }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
-                        .disabled(parsedPrice == nil || parsedPrice ?? 0 <= 0)
+                        .disabled(parsedPriceCents == nil || marketplace.isSaving)
                         .padding()
                         .background(.bar)
                     }
@@ -481,7 +586,35 @@ private struct ListingComposerView: View {
                     Button("Cancel") { dismiss() }
                 }
             }
+            .alert("Unable to save listing", isPresented: Binding(
+                get: { marketplace.mutationErrorMessage != nil },
+                set: { if !$0 { marketplace.clearMutationError() } }
+            )) {
+                Button("OK", role: .cancel) { marketplace.clearMutationError() }
+            } message: {
+                Text(marketplace.mutationErrorMessage ?? "Please try again.")
+            }
         }
+    }
+}
+
+private struct MarketplaceErrorBanner: View {
+    let message: String
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Label("Unable to load listings", systemImage: "wifi.exclamationmark")
+                .font(.headline)
+            Text(message)
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+            Button("Try Again", action: retry)
+                .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity)
+        .padding()
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

@@ -6,14 +6,14 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXFileReference section */
-		FDABA4C22FE4E8D700F6EA15 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Shared.xcconfig; sourceTree = SOURCE_ROOT; };
-		FDABA4B12FE4E8D400F6EA15 /* BookWorm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookWorm.app; sourceTree = BUILT_PRODUCTS_DIR; };
-/* End PBXFileReference section */
-
 /* Begin PBXBuildFile section */
 		FDABA4C32FE4E8D700F6EA15 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = FDABA4C52FE4E8D700F6EA15 /* Supabase */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		FDABA4B12FE4E8D400F6EA15 /* BookWorm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookWorm.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FDABA4C22FE4E8D700F6EA15 /* Config/Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Shared.xcconfig; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		FDABA4C12FE4E8D700F6EA15 /* Exceptions for "BookWorm" folder in "BookWorm" target */ = {
@@ -51,7 +51,7 @@
 		FDABA4A82FE4E8D400F6EA15 = {
 			isa = PBXGroup;
 			children = (
-				FDABA4C22FE4E8D700F6EA15 /* Shared.xcconfig */,
+				FDABA4C22FE4E8D700F6EA15 /* Config/Shared.xcconfig */,
 				FDABA4B32FE4E8D400F6EA15 /* BookWorm */,
 				FDABA4B22FE4E8D400F6EA15 /* Products */,
 			);
@@ -272,7 +272,7 @@
 		};
 		FDABA4BD2FE4E8D700F6EA15 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = FDABA4C22FE4E8D700F6EA15 /* Shared.xcconfig */;
+			baseConfigurationReference = FDABA4C22FE4E8D700F6EA15 /* Config/Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -306,7 +306,7 @@
 		};
 		FDABA4BE2FE4E8D700F6EA15 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = FDABA4C22FE4E8D700F6EA15 /* Shared.xcconfig */;
+			baseConfigurationReference = FDABA4C22FE4E8D700F6EA15 /* Config/Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

@@ -5,14 +5,26 @@ import SwiftUI
 @main
 struct BookWormApp: App {
     @State private var library = LibraryStore()
-    @State private var marketplace = MarketplaceStore()
-    private let supabaseClient: SupabaseClient?
+    @State private var marketplace: MarketplaceStore
+    @State private var authentication: AuthenticationStore
 
     init() {
         do {
-            supabaseClient = try SupabaseConfiguration().makeClient()
+            let client = try SupabaseConfiguration().makeClient()
+            _marketplace = State(initialValue: MarketplaceStore(client: client))
+            _authentication = State(initialValue: AuthenticationStore(client: client))
         } catch {
-            supabaseClient = nil
+            _marketplace = State(
+                initialValue: MarketplaceStore(
+                    configurationError: error.localizedDescription
+                )
+            )
+            _authentication = State(
+                initialValue: AuthenticationStore(
+                    client: nil,
+                    configurationError: error.localizedDescription
+                )
+            )
             Logger(subsystem: "bookworm.BookWorm", category: "Configuration")
                 .notice("Supabase is not configured: \(error.localizedDescription, privacy: .public)")
         }
@@ -23,6 +35,11 @@ struct BookWormApp: App {
             ContentView()
                 .environment(library)
                 .environment(marketplace)
+                .environment(authentication)
+                .task { authentication.start() }
+                .onOpenURL { url in
+                    Task { await authentication.handleOpenURL(url) }
+                }
         }
     }
 }
