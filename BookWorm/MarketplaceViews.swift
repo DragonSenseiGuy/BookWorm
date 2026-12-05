@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SellView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AuthenticationStore.self) private var authentication
     @Environment(MarketplaceStore.self) private var marketplace
     @State private var isAddingListing = false
@@ -61,7 +62,7 @@ struct SellView: View {
                             )
                         } else {
                             LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 16, alignment: .top)],
+                                columns: Theme.coverGridColumns(for: dynamicTypeSize),
                                 spacing: 24
                             ) {
                                 ForEach(marketplace.myListings) { listing in
@@ -80,7 +81,7 @@ struct SellView: View {
                 }
                 .padding(.horizontal, Theme.horizontalPadding)
                 .padding(.vertical, 12)
-                .readableWidth()
+                .readableWidth(alignment: .leading)
             }
             .refreshable {
                 guard let userID = authentication.userID else { return }
@@ -123,6 +124,7 @@ struct SellView: View {
 }
 
 struct BuyView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AuthenticationStore.self) private var authentication
     @Environment(MarketplaceStore.self) private var marketplace
     @State private var searchText = ""
@@ -175,7 +177,7 @@ struct BuyView: View {
                 } else {
                     ScrollView {
                         LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 16, alignment: .top)],
+                            columns: Theme.coverGridColumns(for: dynamicTypeSize),
                             spacing: 24
                         ) {
                             ForEach(filteredListings) { listing in
@@ -186,7 +188,6 @@ struct BuyView: View {
                         }
                         .padding(.horizontal, Theme.horizontalPadding)
                         .padding(.vertical, 12)
-                        .readableWidth()
                     }
                 }
             }

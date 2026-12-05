@@ -9,14 +9,19 @@ enum Theme {
     static let elevated = Color(red: 0.11, green: 0.11, blue: 0.118)
     static let border = Color.white.opacity(0.08)
     static let textPrimary = Color(red: 0.93, green: 0.93, blue: 0.94)
-    static let textSecondary = Color(red: 0.61, green: 0.61, blue: 0.64)
-    static let textTertiary = Color(red: 0.42, green: 0.42, blue: 0.45)
+    static let textSecondary = Color(red: 0.68, green: 0.68, blue: 0.71)
+    static let textTertiary = Color(red: 0.56, green: 0.56, blue: 0.59)
     static let accent = Color(red: 0.89, green: 0.70, blue: 0.42)
 
     static let horizontalPadding: CGFloat = 20
     static let cornerRadius: CGFloat = 12
     static let coverRadius: CGFloat = 4
     static let readableWidth: CGFloat = 720
+
+    static func coverGridColumns(for size: DynamicTypeSize) -> [GridItem] {
+        let minimum: CGFloat = size.isAccessibilitySize ? 150 : 100
+        return [GridItem(.adaptive(minimum: minimum, maximum: minimum * 1.6), spacing: 16, alignment: .top)]
+    }
 }
 
 extension View {
@@ -29,9 +34,13 @@ extension View {
             }
     }
 
-    func readableWidth(_ width: CGFloat = Theme.readableWidth) -> some View {
+    /// Caps content width. Use `.leading` under large navigation titles so content lines up with the title.
+    func readableWidth(
+        _ width: CGFloat = Theme.readableWidth,
+        alignment: HorizontalAlignment = .center
+    ) -> some View {
         frame(maxWidth: width, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
     }
 
     func screenBackground() -> some View {
@@ -285,18 +294,35 @@ struct DetailRow: View {
     let value: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(label)
-                .foregroundStyle(Theme.textSecondary)
-            Spacer(minLength: 12)
-            Text(value)
-                .foregroundStyle(Theme.textPrimary)
-                .multilineTextAlignment(.trailing)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                labelText
+                Spacer(minLength: 12)
+                valueText
+                    .multilineTextAlignment(.trailing)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                labelText
+                valueText
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.subheadline)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
+    }
+
+    private var labelText: some View {
+        Text(label)
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize()
+    }
+
+    private var valueText: some View {
+        Text(value)
+            .foregroundStyle(Theme.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

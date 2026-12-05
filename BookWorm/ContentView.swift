@@ -56,6 +56,7 @@ struct ContentView: View {
 
 struct HomeView: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showReels = false
     @State private var selectedReelID: String?
     @State private var selectedGenre: String?
@@ -91,7 +92,6 @@ struct HomeView: View {
                 }
                 .padding(.top, 4)
                 .padding(.bottom, 32)
-                .readableWidth(960)
             }
             .scrollPosition($scrollPosition)
             .refreshable {
@@ -257,7 +257,7 @@ struct HomeView: View {
                 )
             } else {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 100, maximum: 150), spacing: 16, alignment: .top)],
+                    columns: Theme.coverGridColumns(for: dynamicTypeSize),
                     alignment: .leading,
                     spacing: 24
                 ) {
@@ -357,7 +357,7 @@ struct SavedBooksView: View {
                             }
                         }
                         .padding(.horizontal, Theme.horizontalPadding)
-                        .readableWidth()
+                        .readableWidth(alignment: .leading)
                     }
                 }
             }
@@ -403,7 +403,7 @@ struct SearchResultsView: View {
             }
             .padding(.horizontal, Theme.horizontalPadding)
             .padding(.vertical, 12)
-            .readableWidth()
+            .readableWidth(alignment: .leading)
         }
         .screenBackground()
         .scrollDismissesKeyboard(.interactively)
