@@ -85,6 +85,7 @@ struct ReaderView: View {
                 .readableWidth(640)
             }
             .scrollPosition(id: $paragraphID, anchor: .top)
+            .onChange(of: paragraphID) { savePosition() }
             .task(id: chapterIndex) {
                 guard let target = pendingRestore else { return }
                 pendingRestore = nil
