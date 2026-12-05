@@ -57,17 +57,17 @@ struct Book: Identifiable, Codable, Hashable {
     // Intentional fallback artwork for books without a usable remote cover.
     var coverColors: [Color] {
         let palettes: [[Color]] = [
-            [Color(red: 0.45, green: 0.35, blue: 0.75), Color(red: 0.18, green: 0.16, blue: 0.35)],
-            [Color(red: 0.72, green: 0.32, blue: 0.38), Color(red: 0.32, green: 0.13, blue: 0.22)],
-            [Color(red: 0.20, green: 0.48, blue: 0.58), Color(red: 0.08, green: 0.22, blue: 0.31)],
-            [Color(red: 0.74, green: 0.45, blue: 0.20), Color(red: 0.34, green: 0.19, blue: 0.10)],
-            [Color(red: 0.35, green: 0.55, blue: 0.32), Color(red: 0.13, green: 0.27, blue: 0.17)],
-            [Color(red: 0.50, green: 0.36, blue: 0.66), Color(red: 0.22, green: 0.14, blue: 0.36)]
+            [Color(red: 0.13, green: 0.11, blue: 0.14), Color(red: 0.25, green: 0.22, blue: 0.27)],
+            [Color(red: 0.12, green: 0.25, blue: 0.55), Color(red: 0.05, green: 0.10, blue: 0.28)],
+            [Color(red: 0.10, green: 0.25, blue: 0.21), Color(red: 0.04, green: 0.13, blue: 0.12)],
+            [Color(red: 0.65, green: 0.35, blue: 0.11), Color(red: 0.33, green: 0.16, blue: 0.06)],
+            [Color(red: 0.12, green: 0.20, blue: 0.34), Color(red: 0.05, green: 0.09, blue: 0.18)],
+            [Color(red: 0.48, green: 0.16, blue: 0.32), Color(red: 0.22, green: 0.06, blue: 0.15)]
         ]
 
-        var hash: UInt64 = 5381
-        for byte in id.utf8 {
-            hash = ((hash << 5) &+ hash) &+ UInt64(byte)
+        var hash: UInt64 = 14695981039346656037
+        for byte in title.utf8 {
+            hash = (hash ^ UInt64(byte)) &* 1099511628211
         }
         return palettes[Int(hash % UInt64(palettes.count))]
     }

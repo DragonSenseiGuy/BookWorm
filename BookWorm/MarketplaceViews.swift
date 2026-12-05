@@ -37,7 +37,11 @@ struct SellView: View {
                                 .foregroundStyle(.tertiary)
                         }
                         .padding(18)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                .stroke(Theme.hairline, lineWidth: 1)
+                        }
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens the book catalog to create a listing")
@@ -241,7 +245,7 @@ private struct SellerListingCard: View {
             .aspectRatio(2 / 3, contentMode: .fit)
 
             Text(listing.book.title)
-                .font(.system(.headline, design: .serif, weight: .semibold))
+                .font(.system(.headline, design: .serif, weight: .bold))
                 .lineLimit(2)
             Text(listing.price, format: .currency(code: "USD"))
                 .font(.subheadline.weight(.bold))
@@ -255,7 +259,11 @@ private struct SellerListingCard: View {
             .font(.caption.weight(.semibold))
         }
         .padding(12)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 1)
+        }
     }
 }
 
@@ -276,7 +284,7 @@ private struct MarketplaceListingCard: View {
             .aspectRatio(2 / 3, contentMode: .fit)
 
             Text(listing.book.title)
-                .font(.system(.headline, design: .serif, weight: .semibold))
+                .font(.system(.headline, design: .serif, weight: .bold))
                 .lineLimit(2)
             Text(listing.book.authorText)
                 .font(.caption)
@@ -305,10 +313,12 @@ private struct MarketplaceListingCard: View {
                         marketplace.toggleCart(listing)
                     } label: {
                         Image(systemName: marketplace.isInCart(listing) ? "checkmark" : "cart.badge.plus")
-                            .frame(width: 32, height: 32)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 34)
+                            .background(marketplace.isInCart(listing) ? Theme.accent : Theme.inkSurface, in: Circle())
                     }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.circle)
+                    .buttonStyle(.plain)
                     .accessibilityLabel(marketplace.isInCart(listing) ? "Remove from cart" : "Add to cart")
                 } else {
                     Text("Your listing")
@@ -318,8 +328,12 @@ private struct MarketplaceListingCard: View {
             }
         }
         .padding(12)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 1)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .onTapGesture(perform: openDetails)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Show details", openDetails)
@@ -390,8 +404,7 @@ private struct MarketplaceListingDetailView: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.ink)
                 .padding()
                 .background(.bar)
                 }

@@ -82,19 +82,20 @@ struct HomeView: View {
                 backgroundWash
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: 18) {
                         header
                         searchBar
                         continueReadingSection
-                        recentlyViewedSection
                         genreSection
+                        recentlyViewedSection
                         trendingSection
                         watchSection
                     }
-                    .padding(.bottom, 32)
+                    .padding(.bottom, 112)
                 }
                 .scrollBounceBehavior(.always)
                 .scrollPosition($scrollPosition)
+                .scrollEdgeEffectStyle(.hard, for: .bottom)
                 .refreshable {
                     await catalog.refresh()
                 }
@@ -132,22 +133,36 @@ struct HomeView: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("BOOKWORM")
-                .font(.caption.weight(.bold))
-                .tracking(1.4)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(Theme.accent)
+                    .frame(width: 8, height: 8)
+                Text("BOOKWORM")
+                    .font(.caption.weight(.black))
+                    .tracking(2.2)
+                    .foregroundStyle(.primary)
+            }
+
+            Text("Your next")
+                .font(.system(size: 36, weight: .bold, design: .serif))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("obsession")
+                .font(.system(size: 36, weight: .bold, design: .serif))
+                .italic()
                 .foregroundStyle(Theme.accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
-            Text("Find your next story")
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-
-            Text("Discover books to read, save, and remember.")
+            Text("A sharper way to discover, save, and return to books.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .padding(.top, 2)
         }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.top, 2)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -159,15 +174,22 @@ struct HomeView: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.accent)
                 Text("Search books")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.secondary)
                 Spacer()
+                Image(systemName: "arrow.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.tertiary)
             }
-            .font(.body)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 13)
+            .font(.subheadline)
+            .padding(.horizontal, 17)
+            .padding(.vertical, 10)
             .background(Theme.searchField, in: Capsule())
+            .overlay {
+                Capsule().stroke(Theme.hairline, lineWidth: 1)
+            }
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 20)
@@ -197,21 +219,21 @@ struct HomeView: View {
                                     }
                                 }
                             } label: {
-                                HStack(spacing: 6) {
+                                HStack(spacing: 5) {
                                     Image(systemName: genre.symbol)
+                                        .font(.caption.weight(.bold))
                                     Text(genre.name)
                                 }
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(isSelected ? .white : .primary)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 14)
+                                .padding(.horizontal, 17)
+                                .padding(.vertical, 9)
+                                .background(isSelected ? Theme.accent : Theme.surface, in: Capsule())
+                                .overlay {
+                                    Capsule().stroke(isSelected ? Theme.accent : Theme.hairline, lineWidth: 1)
+                                }
                             }
-                            .glassEffect(
-                                isSelected
-                                    ? .regular.tint(Theme.accent).interactive()
-                                    : .regular.interactive(),
-                                in: .capsule
-                            )
+                            .buttonStyle(.plain)
                             .accessibilityLabel("\(genre.name) books")
                             .accessibilityValue(isSelected ? "Selected" : "Not selected")
                         }
@@ -387,38 +409,104 @@ struct SavedBooksView: View {
         NavigationStack {
             Group {
                 if library.savedBooks.isEmpty {
-                    ContentUnavailableView {
-                        Label("Build Your Library", systemImage: "books.vertical")
-                    } description: {
+                    VStack(spacing: 14) {
+                        Spacer(minLength: 80)
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 58, height: 58)
+                            .background(Theme.accent, in: Circle())
+                        Text("Build your library")
+                            .font(.system(.title2, design: .serif, weight: .bold))
                         Text("Save books you want to read and they’ll stay close at hand.")
-                    } actions: {
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                         NavigationLink("Find Books") {
                             SearchResultsView()
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.ink)
+                        .frame(maxWidth: 190)
+                        .padding(.top, 8)
+                        Spacer()
                     }
+                    .padding(20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.background)
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 16) {
-                            ForEach(library.savedBooks) { book in
-                                NavigationLink {
-                                    BookDetailView(book: book)
-                                } label: {
-                                    SearchResultRow(book: book)
+                        VStack(alignment: .leading, spacing: 20) {
+                            Text("\(library.savedBooks.count) BOOKS ON YOUR SHELF")
+                                .font(.caption.weight(.black))
+                                .tracking(1.4)
+                                .foregroundStyle(Theme.accent)
+
+                            LazyVGrid(
+                                columns: [GridItem(.adaptive(minimum: 140, maximum: 210), spacing: 18)],
+                                spacing: 22
+                            ) {
+                                ForEach(library.savedBooks) { book in
+                                    NavigationLink {
+                                        BookDetailView(book: book)
+                                    } label: {
+                                        SavedBookGridCard(book: book)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityHint("Opens book details")
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityHint("Opens book details")
                             }
                         }
                         .padding(20)
-                        .frame(maxWidth: 720)
+                        .frame(maxWidth: 760, alignment: .leading)
                         .frame(maxWidth: .infinity)
                     }
+                    .scrollEdgeEffectStyle(.hard, for: .bottom)
                     .background(Theme.background)
                 }
             }
             .navigationTitle("Saved Books")
         }
+    }
+}
+
+private struct SavedBookGridCard: View {
+    @Environment(LibraryStore.self) private var library
+    let book: Book
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            BookCover(
+                title: book.title,
+                colors: book.coverColors,
+                symbol: book.coverSymbol,
+                imageURL: book.thumbnailURL
+            )
+            .aspectRatio(2 / 3, contentMode: .fit)
+            .shadow(color: .black.opacity(0.18), radius: 7, y: 4)
+
+            Text(book.title)
+                .font(.system(.subheadline, design: .serif, weight: .bold))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+            Text(book.authorText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            let progress = library.progress(for: book)
+            if progress > 0 {
+                HStack(spacing: 7) {
+                    ProgressView(value: progress)
+                        .tint(Theme.accent)
+                    Text(progress, format: .percent.precision(.fractionLength(0)))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(book.title), \(book.authorText)")
     }
 }
 
@@ -441,29 +529,26 @@ struct SearchResultsView: View {
 
     var body: some View {
         ScrollView {
-            if submittedQuery == nil {
-                recommendationList
-            } else {
-                results
+            VStack(alignment: .leading, spacing: 18) {
+                searchField
+
+                if submittedQuery == nil {
+                    recommendationList
+                } else {
+                    results
+                }
             }
         }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .background(Theme.background)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .searchable(
-            text: $searchText,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Title, author, ISBN, or subject"
-        )
         .onChange(of: searchText) { _, newValue in
             if let submittedQuery, newValue != submittedQuery {
                 self.submittedQuery = nil
             }
-        }
-        .onSubmit(of: .search) {
-            submit(searchText)
         }
         .task(id: searchText) {
             guard submittedQuery == nil else { return }
@@ -487,6 +572,43 @@ struct SearchResultsView: View {
             catalog.cancelRequest()
             recommendations.cancelRequest()
         }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Theme.accent)
+
+            TextField("Title, author, ISBN, or subject", text: $searchText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+                .onSubmit {
+                    submit(searchText)
+                }
+
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                    submittedQuery = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear search")
+            }
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Theme.searchField, in: Capsule())
+        .overlay {
+            Capsule().stroke(Theme.hairline, lineWidth: 1)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
     }
 
     private var recommendationList: some View {
@@ -528,18 +650,22 @@ struct SearchResultsView: View {
                         searchText = query
                         submit(query)
                     } label: {
-                        HStack(spacing: 14) {
+                        HStack(spacing: 12) {
                             Image(systemName: "magnifyingglass")
-                                .foregroundStyle(.secondary)
-                                .frame(width: 24)
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: 28, height: 28)
+                                .background(Theme.accent.opacity(0.10), in: Circle())
                             Text(query)
+                                .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Image(systemName: "arrow.right")
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption.weight(.bold))
                                 .foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 13)
                     }
                     .buttonStyle(.plain)
 
@@ -611,8 +737,8 @@ struct SearchResultsView: View {
 
 struct SearchResultRow: View {
     let book: Book
-    @ScaledMetric(relativeTo: .body) private var coverWidth = 72
-    @ScaledMetric(relativeTo: .body) private var coverHeight = 108
+    @ScaledMetric(relativeTo: .body) private var coverWidth = 64
+    @ScaledMetric(relativeTo: .body) private var coverHeight = 96
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -627,7 +753,7 @@ struct SearchResultRow: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(book.title)
-                    .font(.system(.headline, design: .serif, weight: .semibold))
+                    .font(.system(.headline, design: .serif, weight: .bold))
                     .foregroundStyle(.primary)
                 Text(book.authorText)
                     .font(.subheadline)
@@ -646,8 +772,12 @@ struct SearchResultRow: View {
                 .foregroundStyle(.tertiary)
                 .padding(.top, 4)
         }
-        .padding(14)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(13)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 1)
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(book.title), \(book.authorText)")
     }
@@ -663,12 +793,14 @@ struct CatalogMessage: View {
     var action: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 28))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 46, height: 46)
+                .background(Theme.accent, in: Circle())
             Text(title)
-                .font(.headline)
+                .font(.system(.headline, design: .serif, weight: .bold))
             Text(message)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -676,12 +808,18 @@ struct CatalogMessage: View {
 
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.ink)
+                    .frame(maxWidth: 190)
+                    .padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(20)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .padding(24)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 1)
+        }
     }
 }
 
@@ -690,9 +828,9 @@ struct CatalogMessage: View {
 struct ContinueReadingCard: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let activity: ReadingActivity
-    @ScaledMetric(relativeTo: .body) private var coverWidth = 54
-    @ScaledMetric(relativeTo: .body) private var coverHeight = 80
-    @ScaledMetric(relativeTo: .body) private var detailsWidth = 150
+    @ScaledMetric(relativeTo: .body) private var coverWidth = 52
+    @ScaledMetric(relativeTo: .body) private var coverHeight = 78
+    @ScaledMetric(relativeTo: .body) private var detailsWidth = 158
 
     var body: some View {
         HStack(spacing: 12) {
@@ -706,26 +844,36 @@ struct ContinueReadingCard: View {
                 .frame(width: coverWidth, height: coverHeight)
                 .shadow(color: .black.opacity(0.15), radius: 3, y: 2)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(activity.book.title)
-                    .font(.system(.body, design: .serif, weight: .semibold))
+                    .font(.system(.body, design: .serif, weight: .bold))
+                    .foregroundStyle(.white)
                     .lineLimit(2)
-                Text(activity.book.authorText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(activity.book.authorText.uppercased())
+                    .font(.caption2.weight(.semibold))
+                    .tracking(0.5)
+                    .foregroundStyle(.white.opacity(0.58))
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                ProgressView(value: activity.progress)
-                    .tint(Theme.ring)
-                Text(activity.progress, format: .percent.precision(.fractionLength(0)))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    ProgressView(value: activity.progress)
+                        .tint(Theme.ring)
+                    Text(activity.progress, format: .percent.precision(.fractionLength(0)))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 34, alignment: .trailing)
+                }
             }
             .frame(width: max(detailsWidth, horizontalSizeClass == .regular ? 210 : 0), alignment: .leading)
         }
         .padding(12)
         .frame(minHeight: coverHeight)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .background(Theme.inkSurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(.white.opacity(0.08), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(activity.book.title), \(activity.book.authorText), \(activity.progress.formatted(.percent.precision(.fractionLength(0)))) read")
     }
@@ -733,24 +881,25 @@ struct ContinueReadingCard: View {
 
 struct LibraryBookCard: View {
     let book: Book
-    @ScaledMetric(relativeTo: .body) private var cardWidth = 120
+    @ScaledMetric(relativeTo: .body) private var cardWidth = 104
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 7) {
             BookCover(
                 title: book.title,
                 colors: book.coverColors,
                 symbol: book.coverSymbol,
                 imageURL: book.thumbnailURL
             )
-            .frame(width: 100, height: 150)
-            .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+            .frame(width: 92, height: 138)
+            .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
 
             Text(book.title)
-                .font(.system(.subheadline, design: .serif, weight: .semibold))
+                .font(.system(.subheadline, design: .serif, weight: .bold))
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+                .frame(width: 92, alignment: .leading)
             Text(book.authorText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -767,9 +916,9 @@ struct LibraryBookCard: View {
 struct TrendingCard: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let book: Book
-    @ScaledMetric(relativeTo: .headline) private var cardWidth = 140
-    @ScaledMetric(relativeTo: .headline) private var coverWidth = 120
-    @ScaledMetric(relativeTo: .headline) private var coverHeight = 180
+    @ScaledMetric(relativeTo: .headline) private var cardWidth = 132
+    @ScaledMetric(relativeTo: .headline) private var coverWidth = 112
+    @ScaledMetric(relativeTo: .headline) private var coverHeight = 168
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -791,11 +940,11 @@ struct TrendingCard: View {
                 .lineLimit(3)
                 .minimumScaleFactor(0.85)
             Text(book.authorText)
-                .font(.subheadline)
-                .foregroundStyle(.primary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 .lineLimit(2)
         }
-        .frame(width: max(cardWidth, horizontalSizeClass == .regular ? 180 : 0), alignment: .leading)
+        .frame(width: max(cardWidth, horizontalSizeClass == .regular ? 170 : 0), alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(book.title), \(book.authorText)")
     }

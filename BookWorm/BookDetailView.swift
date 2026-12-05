@@ -3,12 +3,13 @@ import SafariServices
 
 struct BookDetailView: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var browserPage: BrowserPage?
     let book: Book
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 18) {
                 coverAndTitle
                 readingProgress
                 facts
@@ -27,10 +28,14 @@ struct BookDetailView: View {
                             HStack(spacing: 8) {
                                 ForEach(book.categories.compactMap(nonempty), id: \.self) { category in
                                     Text(category)
-                                        .font(.subheadline.weight(.medium))
+                                        .font(.caption.weight(.semibold))
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
-                                        .background(.secondary.opacity(0.12), in: Capsule())
+                                        .foregroundStyle(Theme.accent)
+                                        .background(Theme.accent.opacity(0.08), in: Capsule())
+                                        .overlay {
+                                            Capsule().stroke(Theme.accent.opacity(0.22), lineWidth: 1)
+                                        }
                                 }
                             }
                         }
@@ -39,26 +44,18 @@ struct BookDetailView: View {
 
                 links
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, 112)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .background(Theme.background)
-        .navigationTitle("Book Details")
+        .navigationTitle("Details")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    library.toggleSaved(book)
-                } label: {
-                    Label(
-                        library.isSaved(book) ? "Remove from Saved Books" : "Save Book",
-                        systemImage: library.isSaved(book) ? "bookmark.fill" : "bookmark"
-                    )
-                }
-            }
-        }
         .task(id: book.id) {
             library.recordViewed(book)
         }
@@ -69,18 +66,12 @@ struct BookDetailView: View {
     }
 
     private var coverAndTitle: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 24) {
-                cover
-                title
-            }
-
-            VStack(alignment: .leading, spacing: 18) {
-                cover
-                    .frame(maxWidth: .infinity, alignment: .center)
-                title
-            }
+        HStack(alignment: .bottom, spacing: horizontalSizeClass == .regular ? 28 : 20) {
+            cover
+            title
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var cover: some View {
@@ -91,39 +82,76 @@ struct BookDetailView: View {
             imageURL: book.thumbnailURL,
             cornerRadius: 12
         )
-        .frame(width: 180, height: 270)
-        .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
+        .frame(
+            width: horizontalSizeClass == .regular ? 160 : 116,
+            height: horizontalSizeClass == .regular ? 240 : 174
+        )
+        .shadow(color: .black.opacity(0.24), radius: 12, y: 7)
         .accessibilityLabel("Cover of \(book.title)")
     }
 
     private var title: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let category = book.categories.compactMap(nonempty).first {
+                Text(category.uppercased())
+                    .font(.caption2.weight(.black))
+                    .tracking(1.2)
+                    .foregroundStyle(Theme.accent)
+                    .lineLimit(1)
+            }
+
             Text(nonempty(book.title) ?? "Untitled Book")
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
+                .font(.system(.title, design: .serif, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
 
             let authors = book.authors.compactMap(nonempty)
             if !authors.isEmpty {
-                Text(authors.joined(separator: ", "))
-                    .font(.title3)
+                Text(authors.joined(separator: ", ").uppercased())
+                    .font(.caption.weight(.semibold))
+                    .tracking(0.8)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let averageRating = book.averageRating {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     Image(systemName: "star.fill")
-                        .foregroundStyle(.yellow)
+                        .foregroundStyle(Theme.accent)
                     Text(averageRating.formatted(.number.precision(.fractionLength(1))))
-                        .fontWeight(.semibold)
+                        .fontWeight(.bold)
                     if let ratingsCount = book.ratingsCount, ratingsCount > 0 {
-                        Text("(\(ratingsCount.formatted()) ratings)")
+                        Text("\(ratingsCount.formatted()) ratings")
                             .foregroundStyle(.secondary)
                     }
                 }
-                .font(.subheadline)
+                .font(.caption)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Theme.surface, in: Capsule())
+                .overlay {
+                    Capsule().stroke(Theme.hairline, lineWidth: 1)
+                }
                 .accessibilityElement(children: .combine)
             }
+
+            Button {
+                library.toggleSaved(book)
+            } label: {
+                Label(
+                    library.isSaved(book) ? "Saved" : "Save Book",
+                    systemImage: library.isSaved(book) ? "bookmark.fill" : "bookmark"
+                )
+                .font(.caption.weight(.bold))
+                .padding(.horizontal, 13)
+                .padding(.vertical, 9)
+                .background(library.isSaved(book) ? Theme.accent : Theme.inkSurface, in: Capsule())
+                .overlay {
+                    Capsule().stroke(Theme.hairline, lineWidth: 1)
+                }
+                .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
         }
     }
 
@@ -152,8 +180,12 @@ struct BookDetailView: View {
                 Text(library.progress(for: book), format: .percent.precision(.fractionLength(0)))
             )
         }
-        .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(14)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 1)
+        }
     }
 
     @ViewBuilder
@@ -177,7 +209,11 @@ struct BookDetailView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(Theme.hairline, lineWidth: 1)
+            }
         }
     }
 
@@ -192,7 +228,7 @@ struct BookDetailView: View {
                         Label("Open Preview", systemImage: "book.pages")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.ink)
                 }
 
                 if let informationURL = book.informationURL {
@@ -202,7 +238,7 @@ struct BookDetailView: View {
                         Label("More Information", systemImage: "safari")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.editorialOutline)
                 }
             }
             .controlSize(.large)
@@ -218,7 +254,7 @@ struct BookDetailView: View {
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
-        .padding(.vertical, 14)
+        .padding(.vertical, 11)
     }
 
     private func detailSection<Content: View>(
@@ -227,7 +263,7 @@ struct BookDetailView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.title2.bold())
+                .font(.system(.title2, design: .serif, weight: .bold))
             content()
         }
     }

@@ -211,6 +211,14 @@ private struct AuthenticationView: View {
 
     var body: some View {
         NavigationStack {
+            if let unavailableMessage = authentication.unavailableMessage {
+                MarketplaceUnavailableView(
+                    title: title,
+                    systemImage: systemImage,
+                    message: unavailableMessage
+                )
+                .navigationTitle(title)
+            } else {
             Form {
                 Section {
                     Label("Sign in to use the marketplace", systemImage: systemImage)
@@ -220,17 +228,8 @@ private struct AuthenticationView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                if let unavailableMessage = authentication.unavailableMessage {
-                    Section {
-                        ContentUnavailableView(
-                            "Marketplace unavailable",
-                            systemImage: "person.crop.circle.badge.exclamationmark",
-                            description: Text(unavailableMessage)
-                        )
-                    }
-                } else {
-                    Section {
-                        Picker("Authentication mode", selection: $mode) {
+                Section {
+                    Picker("Authentication mode", selection: $mode) {
                             ForEach(Mode.allCases) { mode in
                                 Text(mode.rawValue).tag(mode)
                             }
@@ -277,13 +276,13 @@ private struct AuthenticationView: View {
                         }
                         .disabled(authentication.isSubmitting)
                     }
-                }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .navigationTitle(title)
             .onChange(of: mode) {
                 authentication.clearMessages()
+            }
             }
         }
     }
@@ -297,6 +296,55 @@ private struct AuthenticationView: View {
                 await authentication.signUp(email: email, password: password)
             }
         }
+    }
+}
+
+private struct MarketplaceUnavailableView: View {
+    let title: String
+    let systemImage: String
+    let message: String
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 18) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 58, height: 58)
+                        .background(Theme.accent, in: Circle())
+
+                    Text(title == "Sell" ? "Give your books\na second life." : "Find your next\nwell-loved read.")
+                        .font(.system(size: 38, weight: .bold, design: .serif))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(message)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .stroke(Theme.hairline, lineWidth: 1)
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("Home and Saved remain available", systemImage: "books.vertical")
+                        .font(.subheadline.weight(.semibold))
+                    Text("You can keep browsing and tracking reading without an account. Marketplace selling and buying appear here once Supabase is configured.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 8)
+            }
+            .padding(20)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.background)
     }
 }
 
