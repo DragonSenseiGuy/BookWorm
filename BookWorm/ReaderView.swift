@@ -15,6 +15,7 @@ struct ReaderView: View {
     @State private var chapterIndex = 0
     @State private var paragraphID: Int?
     @State private var showingContents = false
+    @State private var pendingRestore: Int?
 
     var body: some View {
         NavigationStack {
@@ -55,34 +56,43 @@ struct ReaderView: View {
 
     private var chapterView: some View {
         let chapter = chapters[chapterIndex]
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: fontSize * 0.9) {
-                Text(chapter.title)
-                    .font(.system(size: fontSize * 1.3, weight: .semibold, design: textDesign))
-                    .foregroundStyle(Theme.textPrimary)
-                    .padding(.top, 12)
-                    .padding(.bottom, fontSize * 0.5)
-                    .accessibilityAddTraits(.isHeader)
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: fontSize * 0.9) {
+                    Text(chapter.title)
+                        .font(.system(size: fontSize * 1.3, weight: .semibold, design: textDesign))
+                        .foregroundStyle(Theme.textPrimary)
+                        .padding(.top, 12)
+                        .padding(.bottom, fontSize * 0.5)
+                        .accessibilityAddTraits(.isHeader)
 
-                ForEach(Array(chapter.paragraphs.enumerated()), id: \.offset) { index, paragraph in
-                    Text(paragraph)
-                        .font(.system(size: fontSize, design: textDesign))
-                        .foregroundStyle(Theme.textPrimary.opacity(0.9))
-                        .lineSpacing(fontSize * 0.4)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                        .id(index)
+                    ForEach(Array(chapter.paragraphs.enumerated()), id: \.offset) { index, paragraph in
+                        Text(paragraph)
+                            .font(.system(size: fontSize, design: textDesign))
+                            .foregroundStyle(Theme.textPrimary.opacity(0.9))
+                            .lineSpacing(fontSize * 0.4)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                            .id(index)
+                    }
+
+                    chapterNavigation
+                        .padding(.top, 24)
                 }
-
-                chapterNavigation
-                    .padding(.top, 24)
+                .scrollTargetLayout()
+                .padding(.horizontal, 24)
+                .padding(.bottom, 32)
+                .readableWidth(640)
             }
-            .scrollTargetLayout()
-            .padding(.horizontal, 24)
-            .padding(.bottom, 32)
-            .readableWidth(640)
+            .scrollPosition(id: $paragraphID, anchor: .top)
+            .task(id: chapterIndex) {
+                guard let target = pendingRestore else { return }
+                pendingRestore = nil
+                await Task.yield()
+                proxy.scrollTo(target, anchor: .top)
+                paragraphID = target
+            }
         }
-        .scrollPosition(id: $paragraphID, anchor: .top)
         .id(chapterIndex)
     }
 
@@ -180,7 +190,7 @@ struct ReaderView: View {
             let loaded = try await GutenbergService.shared.chapters(for: gutenbergID)
             if let position = library.readerPosition(for: book), position.chapter < loaded.count {
                 chapterIndex = position.chapter
-                paragraphID = position.paragraph
+                pendingRestore = position.paragraph > 0 ? position.paragraph : nil
             } else if loaded.count > 1, loaded[0].title == GutenbergService.frontMatterTitle {
                 chapterIndex = 1
             }
