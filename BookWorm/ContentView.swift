@@ -882,6 +882,9 @@ struct ContinueReadingCard: View {
 struct LibraryBookCard: View {
     let book: Book
     @ScaledMetric(relativeTo: .body) private var cardWidth = 104
+    @ScaledMetric(relativeTo: .subheadline) private var coverWidth = 92
+    @ScaledMetric(relativeTo: .subheadline) private var coverHeight = 138
+    @ScaledMetric(relativeTo: .subheadline) private var titleHeight = 38
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -891,7 +894,7 @@ struct LibraryBookCard: View {
                 symbol: book.coverSymbol,
                 imageURL: book.thumbnailURL
             )
-            .frame(width: 92, height: 138)
+            .frame(width: coverWidth, height: coverHeight)
             .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
 
             Text(book.title)
@@ -899,7 +902,7 @@ struct LibraryBookCard: View {
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: 92, height: 38, alignment: .topLeading)
+                .frame(width: coverWidth, height: titleHeight, alignment: .topLeading)
             Text(book.authorText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
