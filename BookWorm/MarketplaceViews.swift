@@ -21,47 +21,48 @@ struct SellView: View {
                         isAddingListing = true
                     } label: {
                         HStack(spacing: 14) {
-                            Image(systemName: "plus.circle.fill")
-                                .font(.title2)
-                                .foregroundStyle(Theme.accent)
-                            VStack(alignment: .leading, spacing: 3) {
+                            Image(systemName: "plus")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Theme.background)
+                                .frame(width: 36, height: 36)
+                                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text("List a book")
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                Text("Search the catalog, set a price, and publish")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text("Find the edition, set a price, publish.")
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.textSecondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .foregroundStyle(.tertiary)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(Theme.textTertiary)
                         }
-                        .padding(18)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .padding(14)
+                        .card()
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens the book catalog to create a listing")
 
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Your listings")
-                            .font(.system(.title2, design: .serif, weight: .bold))
+                        SectionHeader("Your listings")
 
                         if marketplace.isLoading && marketplace.myListings.isEmpty {
-                            ProgressView("Loading your listings…")
+                            ProgressView()
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 32)
                         } else if marketplace.myListings.isEmpty {
-                            ContentUnavailableView(
-                                "Nothing for sale yet",
-                                systemImage: "tag",
-                                description: Text("Your published books will appear here.")
+                            StatusMessage(
+                                symbol: "tag",
+                                title: "Nothing listed yet",
+                                message: "Books you put up for sale will appear here."
                             )
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 32)
                         } else {
                             LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: 145, maximum: 220), spacing: 16)],
-                                spacing: 20
+                                columns: [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 16, alignment: .top)],
+                                spacing: 24
                             ) {
                                 ForEach(marketplace.myListings) { listing in
                                     SellerListingCard(
@@ -77,15 +78,15 @@ struct SellView: View {
                         }
                     }
                 }
-                .padding(20)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Theme.horizontalPadding)
+                .padding(.vertical, 12)
+                .readableWidth()
             }
             .refreshable {
                 guard let userID = authentication.userID else { return }
                 await marketplace.refresh(for: userID)
             }
-            .background(Theme.background)
+            .screenBackground()
             .navigationTitle("Sell")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -142,27 +143,40 @@ struct BuyView: View {
         NavigationStack {
             Group {
                 if marketplace.isLoading && marketplace.availableListings.isEmpty {
-                    ProgressView("Loading books for sale…")
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage = marketplace.errorMessage,
                           marketplace.availableListings.isEmpty {
                     MarketplaceErrorBanner(message: errorMessage) {
                         guard let userID = authentication.userID else { return }
                         Task { await marketplace.refresh(for: userID) }
                     }
-                    .padding(20)
+                    .padding(Theme.horizontalPadding)
+                    .readableWidth()
+                    .frame(maxHeight: .infinity, alignment: .top)
                 } else if marketplace.availableListings.isEmpty {
-                    ContentUnavailableView {
-                        Label("No books for sale", systemImage: "storefront")
-                    } description: {
-                        Text("New community listings will appear here.")
-                    }
+                    StatusMessage(
+                        symbol: "books.vertical",
+                        title: "No books for sale",
+                        message: "Used copies listed by readers will appear here."
+                    )
+                    .padding(Theme.horizontalPadding)
+                    .readableWidth()
+                    .frame(maxHeight: .infinity, alignment: .top)
                 } else if filteredListings.isEmpty {
-                    ContentUnavailableView.search(text: searchText)
+                    StatusMessage(
+                        symbol: "magnifyingglass",
+                        title: "No matches",
+                        message: "No listings match “\(searchText)”."
+                    )
+                    .padding(Theme.horizontalPadding)
+                    .readableWidth()
+                    .frame(maxHeight: .infinity, alignment: .top)
                 } else {
                     ScrollView {
                         LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 155, maximum: 230), spacing: 16)],
-                            spacing: 20
+                            columns: [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 16, alignment: .top)],
+                            spacing: 24
                         ) {
                             ForEach(filteredListings) { listing in
                                 MarketplaceListingCard(listing: listing) {
@@ -170,9 +184,9 @@ struct BuyView: View {
                                 }
                             }
                         }
-                        .padding(20)
-                        .frame(maxWidth: 760)
-                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, Theme.horizontalPadding)
+                        .padding(.vertical, 12)
+                        .readableWidth()
                     }
                 }
             }
@@ -180,7 +194,7 @@ struct BuyView: View {
                 guard let userID = authentication.userID else { return }
                 await marketplace.refresh(for: userID)
             }
-            .background(Theme.background)
+            .screenBackground()
             .safeAreaInset(edge: .top) {
                 if let errorMessage = marketplace.errorMessage,
                    !marketplace.availableListings.isEmpty {
@@ -188,7 +202,7 @@ struct BuyView: View {
                         guard let userID = authentication.userID else { return }
                         Task { await marketplace.refresh(for: userID) }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Theme.horizontalPadding)
                     .padding(.top, 8)
                 }
             }
@@ -230,32 +244,26 @@ private struct SellerListingCard: View {
     let remove: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            BookCover(
-                title: listing.book.title,
-                colors: listing.book.coverColors,
-                symbol: listing.book.coverSymbol,
-                imageURL: listing.book.thumbnailURL,
-                cornerRadius: 10
-            )
-            .aspectRatio(2 / 3, contentMode: .fit)
-
-            Text(listing.book.title)
-                .font(.system(.headline, design: .serif, weight: .semibold))
-                .lineLimit(2)
-            Text(listing.price, format: .currency(code: "USD"))
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(Theme.accent)
-
-            HStack {
-                Button("Edit", action: edit)
-                Spacer()
-                Button("Remove", role: .destructive, action: remove)
+        BookTile(book: listing.book) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(listing.price, format: .currency(code: "USD"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                Spacer(minLength: 4)
+                Menu {
+                    Button("Edit", systemImage: "pencil", action: edit)
+                    Button("Remove", systemImage: "trash", role: .destructive, action: remove)
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 32, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Listing options for \(listing.book.title)")
             }
-            .font(.caption.weight(.semibold))
+            .padding(.top, 4)
         }
-        .padding(12)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -265,64 +273,29 @@ private struct MarketplaceListingCard: View {
     let openDetails: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            BookCover(
-                title: listing.book.title,
-                colors: listing.book.coverColors,
-                symbol: listing.book.coverSymbol,
-                imageURL: listing.book.thumbnailURL,
-                cornerRadius: 10
-            )
-            .aspectRatio(2 / 3, contentMode: .fit)
-
-            Text(listing.book.title)
-                .font(.system(.headline, design: .serif, weight: .semibold))
-                .lineLimit(2)
-            Text(listing.book.authorText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            if !listing.notes.isEmpty {
-                Text(listing.notes)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
+        Button(action: openDetails) {
+            BookTile(book: listing.book) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(listing.price, format: .currency(code: "USD"))
-                        .font(.headline)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
                     Text(listing.condition.title)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if marketplace.canAddToCart(listing) {
-                    Button {
-                        marketplace.toggleCart(listing)
-                    } label: {
-                        Image(systemName: marketplace.isInCart(listing) ? "checkmark" : "cart.badge.plus")
-                            .frame(width: 32, height: 32)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textTertiary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if marketplace.isInCart(listing) {
+                        Image(systemName: "checkmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .accessibilityLabel("In cart")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.circle)
-                    .accessibilityLabel(marketplace.isInCart(listing) ? "Remove from cart" : "Add to cart")
-                } else {
-                    Text("Your listing")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
                 }
+                .padding(.top, 4)
             }
         }
-        .padding(12)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .onTapGesture(perform: openDetails)
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Show details", openDetails)
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows listing details")
     }
 }
 
@@ -334,44 +307,58 @@ private struct MarketplaceListingDetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 22) {
-                            cover
-                            titleAndPrice
-                        }
+                VStack(alignment: .leading, spacing: 28) {
+                    HStack(alignment: .top, spacing: 18) {
+                        BookCover(book: listing.book)
+                            .frame(width: 112, height: 168)
+                            .accessibilityLabel("Cover of \(listing.book.title)")
 
-                        VStack(alignment: .leading, spacing: 18) {
-                            cover
-                                .frame(maxWidth: .infinity, alignment: .center)
-                            titleAndPrice
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(listing.book.title)
+                                .font(.title2.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(listing.book.authorText)
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
+                            Text(listing.price, format: .currency(code: "USD"))
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.top, 6)
+                            Text(listing.condition.title)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.textTertiary)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
 
                     if !listing.notes.isEmpty {
                         detailSection("Seller notes") {
                             Text(listing.notes)
-                                .foregroundStyle(.secondary)
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
                     if let description = listing.book.description, !description.isEmpty {
-                        detailSection("About this book") {
+                        detailSection("About") {
                             Text(description)
-                                .foregroundStyle(.secondary)
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineSpacing(3)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
                     bookFacts
                 }
-                .padding(20)
-                .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Theme.horizontalPadding)
+                .padding(.vertical, 12)
+                .readableWidth()
             }
-            .background(Theme.background)
-            .navigationTitle("Listing Details")
+            .screenBackground()
+            .navigationTitle("Listing")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -380,73 +367,40 @@ private struct MarketplaceListingDetailView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if marketplace.canAddToCart(listing) {
-                Button {
-                    marketplace.toggleCart(listing)
-                } label: {
-                    Label(
-                        marketplace.isInCart(listing) ? "Remove from cart" : "Add to cart",
-                        systemImage: marketplace.isInCart(listing) ? "checkmark" : "cart.badge.plus"
-                    )
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .padding()
-                .background(.bar)
+                    Button {
+                        marketplace.toggleCart(listing)
+                    } label: {
+                        Text(marketplace.isInCart(listing) ? "Remove from cart" : "Add to cart")
+                    }
+                    .buttonStyle(.primary)
+                    .padding(.horizontal, Theme.horizontalPadding)
+                    .padding(.vertical, 12)
+                    .background(Theme.background)
                 }
             }
-        }
-    }
-
-    private var cover: some View {
-        BookCover(
-            title: listing.book.title,
-            colors: listing.book.coverColors,
-            symbol: listing.book.coverSymbol,
-            imageURL: listing.book.thumbnailURL,
-            cornerRadius: 12
-        )
-        .frame(width: 160, height: 240)
-        .shadow(color: .black.opacity(0.16), radius: 8, y: 4)
-        .accessibilityLabel("Cover of \(listing.book.title)")
-    }
-
-    private var titleAndPrice: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(listing.book.title)
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(listing.book.authorText)
-                .font(.title3)
-                .foregroundStyle(.secondary)
-            Text(listing.price, format: .currency(code: "USD"))
-                .font(.title2.bold())
-                .foregroundStyle(Theme.accent)
-            Label(listing.condition.title, systemImage: "checkmark.seal")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
         }
     }
 
     @ViewBuilder
     private var bookFacts: some View {
-        if listing.book.publisher != nil || listing.book.publishedDate != nil || listing.book.pageCount != nil {
-            VStack(spacing: 0) {
-                if let publisher = listing.book.publisher, !publisher.isEmpty {
-                    factRow("Publisher", publisher)
+        let rows: [(String, String)] = [
+            listing.book.publisher.flatMap { $0.isEmpty ? nil : ("Publisher", $0) },
+            listing.book.publishedDate.flatMap { $0.isEmpty ? nil : ("Published", $0) },
+            listing.book.pageCount.flatMap { $0 > 0 ? ("Pages", $0.formatted()) : nil }
+        ].compactMap { $0 }
+
+        if !rows.isEmpty {
+            detailSection("Details") {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                        if index > 0 {
+                            RowDivider()
+                        }
+                        DetailRow(label: row.0, value: row.1)
+                    }
                 }
-                if let publishedDate = listing.book.publishedDate, !publishedDate.isEmpty {
-                    Divider()
-                    factRow("Published", publishedDate)
-                }
-                if let pageCount = listing.book.pageCount, pageCount > 0 {
-                    Divider()
-                    factRow("Pages", pageCount.formatted())
-                }
+                .card()
             }
-            .padding(.horizontal, 16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
@@ -454,23 +408,10 @@ private struct MarketplaceListingDetailView: View {
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.title2.bold())
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title)
             content()
         }
-    }
-
-    private func factRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(label)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .multilineTextAlignment(.trailing)
-        }
-        .font(.subheadline)
-        .padding(.vertical, 14)
     }
 }
 
@@ -508,7 +449,7 @@ private struct ListingComposerView: View {
                 if let selectedBook {
                     Form {
                         Section("Book") {
-                            SearchResultRow(book: selectedBook)
+                            BookRow(book: selectedBook, detail: selectedBook.publishedDate)
                             Button("Choose a different book") {
                                 self.selectedBook = nil
                             }
@@ -522,7 +463,7 @@ private struct ListingComposerView: View {
                             }
                             HStack(spacing: 6) {
                                 Text("$")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.textSecondary)
                                 TextField("Price in dollars", text: $price)
                                     .keyboardType(.decimalPad)
                             }
@@ -530,6 +471,8 @@ private struct ListingComposerView: View {
                                 .lineLimit(3...6)
                         }
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(Theme.background)
                     .safeAreaInset(edge: .bottom) {
                         Button {
                             guard let priceCents = parsedPriceCents, let sellerID = authentication.userID else { return }
@@ -560,23 +503,22 @@ private struct ListingComposerView: View {
                         } label: {
                             if marketplace.isSaving {
                                 ProgressView()
-                                    .frame(maxWidth: .infinity)
+                                    .tint(Theme.background)
                             } else {
                                 Text(listing == nil ? "Publish listing" : "Save changes")
-                                    .font(.headline)
-                                    .frame(maxWidth: .infinity)
                             }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
+                        .buttonStyle(.primary)
                         .disabled(parsedPriceCents == nil || marketplace.isSaving)
-                        .padding()
-                        .background(.bar)
+                        .padding(.horizontal, Theme.horizontalPadding)
+                        .padding(.vertical, 12)
+                        .background(Theme.background)
                     }
                 } else {
                     BookPickerView(selection: $selectedBook)
                 }
             }
+            .screenBackground()
             .navigationTitle(
                 selectedBook == nil ? "Choose a book" : (listing == nil ? "Create listing" : "Edit listing")
             )
@@ -603,18 +545,13 @@ private struct MarketplaceErrorBanner: View {
     let retry: () -> Void
 
     var body: some View {
-        VStack(spacing: 10) {
-            Label("Unable to load listings", systemImage: "wifi.exclamationmark")
-                .font(.headline)
-            Text(message)
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-            Button("Try Again", action: retry)
-                .buttonStyle(.borderedProminent)
-        }
-        .frame(maxWidth: .infinity)
-        .padding()
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        StatusMessage(
+            symbol: "wifi.exclamationmark",
+            title: "Couldn’t load listings",
+            message: message,
+            actionTitle: "Try again",
+            action: retry
+        )
     }
 }
 
@@ -626,43 +563,60 @@ private struct BookPickerView: View {
     var body: some View {
         Group {
             if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                ContentUnavailableView(
-                    "Find your book",
-                    systemImage: "text.book.closed",
-                    description: Text("Search by title, author, or ISBN to select the exact edition.")
+                pickerStatus(
+                    StatusMessage(
+                        symbol: "magnifyingglass",
+                        title: "Find your book",
+                        message: "Search by title, author, or ISBN to pick the exact edition."
+                    )
                 )
             } else if catalog.isLoading {
-                ProgressView("Searching the catalog…")
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let errorMessage = catalog.errorMessage {
-                CatalogMessage(
-                    symbol: "wifi.exclamationmark",
-                    title: "Unable to Search",
-                    message: errorMessage,
-                    actionTitle: "Try Again"
-                ) {
-                    Task { await catalog.search(for: searchText) }
-                }
-                .padding(20)
+                pickerStatus(
+                    StatusMessage(
+                        symbol: "wifi.exclamationmark",
+                        title: "Couldn’t search",
+                        message: errorMessage,
+                        actionTitle: "Try again"
+                    ) {
+                        Task { await catalog.search(for: searchText) }
+                    }
+                )
             } else if catalog.books.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+                pickerStatus(
+                    StatusMessage(
+                        symbol: "magnifyingglass",
+                        title: "No results",
+                        message: "Nothing matched “\(searchText)”."
+                    )
+                )
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 14) {
-                        ForEach(catalog.books) { book in
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(catalog.books.enumerated()), id: \.element.id) { index, book in
+                            if index > 0 {
+                                RowDivider()
+                            }
                             Button {
                                 selection = book
                             } label: {
-                                SearchResultRow(book: book)
+                                BookRow(book: book, detail: book.publishedDate)
+                                    .padding(.horizontal, 14)
                             }
                             .buttonStyle(.plain)
                             .accessibilityHint("Selects this edition")
                         }
                     }
-                    .padding(20)
+                    .card()
+                    .padding(.horizontal, Theme.horizontalPadding)
+                    .padding(.vertical, 12)
+                    .readableWidth()
                 }
-                .background(Theme.background)
             }
         }
+        .screenBackground()
         .searchable(text: $searchText, prompt: "Title, author, or ISBN")
         .task(id: searchText) {
             let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -686,6 +640,13 @@ private struct BookPickerView: View {
         }
         .onDisappear { catalog.cancelRequest() }
     }
+
+    private func pickerStatus(_ message: StatusMessage) -> some View {
+        message
+            .padding(Theme.horizontalPadding)
+            .readableWidth()
+            .frame(maxHeight: .infinity, alignment: .top)
+    }
 }
 
 private struct CartView: View {
@@ -697,59 +658,57 @@ private struct CartView: View {
         NavigationStack {
             Group {
                 if marketplace.cartListings.isEmpty {
-                    ContentUnavailableView(
-                        "Your cart is empty",
-                        systemImage: "cart",
-                        description: Text("Add a used book from the Buy tab.")
+                    StatusMessage(
+                        symbol: "cart",
+                        title: "Your cart is empty",
+                        message: "Add a used book from the Buy tab."
                     )
+                    .padding(Theme.horizontalPadding)
+                    .readableWidth()
+                    .frame(maxHeight: .infinity, alignment: .top)
                 } else {
                     List {
-                        ForEach(marketplace.cartListings) { listing in
-                            HStack(spacing: 14) {
-                                BookCover(
-                                    title: listing.book.title,
-                                    colors: listing.book.coverColors,
-                                    symbol: listing.book.coverSymbol,
-                                    imageURL: listing.book.thumbnailURL
-                                )
-                                .frame(width: 48, height: 72)
-
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(listing.book.title)
-                                        .font(.headline)
+                        Section {
+                            ForEach(marketplace.cartListings) { listing in
+                                BookRow(book: listing.book, detail: listing.condition.title) {
                                     Text(listing.price, format: .currency(code: "USD"))
-                                        .foregroundStyle(.secondary)
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(Theme.textPrimary)
                                 }
-                            }
-                            .swipeActions {
-                                Button("Remove", role: .destructive) {
-                                    marketplace.toggleCart(listing)
+                                .swipeActions {
+                                    Button("Remove", role: .destructive) {
+                                        marketplace.toggleCart(listing)
+                                    }
                                 }
                             }
                         }
 
-                        HStack {
-                            Text("Total").font(.headline)
-                            Spacer()
-                            Text(marketplace.cartTotal, format: .currency(code: "USD"))
-                                .font(.headline)
+                        Section {
+                            HStack {
+                                Text("Total")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                Text(marketplace.cartTotal, format: .currency(code: "USD"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                            }
                         }
                     }
+                    .scrollContentBackground(.hidden)
+                    .listRowBackground(Theme.surface)
                     .safeAreaInset(edge: .bottom) {
-                        Button {
+                        Button("Checkout") {
                             showingConfirmation = true
-                        } label: {
-                            Text("Checkout")
-                                .font(.headline)
-                                .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .padding()
-                        .background(.bar)
+                        .buttonStyle(.primary)
+                        .padding(.horizontal, Theme.horizontalPadding)
+                        .padding(.vertical, 12)
+                        .background(Theme.background)
                     }
                 }
             }
+            .screenBackground()
             .navigationTitle("Cart")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

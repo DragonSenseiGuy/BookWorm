@@ -36,6 +36,7 @@ struct BookWormApp: App {
                 .environment(library)
                 .environment(marketplace)
                 .environment(authentication)
+                .preferredColorScheme(.dark)
                 .task { authentication.start() }
                 .onOpenURL { url in
                     Task { await authentication.handleOpenURL(url) }

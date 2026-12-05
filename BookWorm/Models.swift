@@ -53,13 +53,6 @@ struct Book: Identifiable, Codable, Hashable {
     var authorText: String {
         authors.isEmpty ? "Unknown author" : authors.joined(separator: ", ")
     }
-
-    // Intentional fallback artwork for books without a usable remote cover.
-    var coverColors: [Color] {
-        [Color(red: 0.45, green: 0.35, blue: 0.75), Color(red: 0.18, green: 0.16, blue: 0.35)]
-    }
-
-    var coverSymbol: String { "book.closed.fill" }
 }
 
 struct Reel: Identifiable {
