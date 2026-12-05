@@ -86,8 +86,8 @@ struct HomeView: View {
                         header
                         searchBar
                         continueReadingSection
-                        genreSection
                         recentlyViewedSection
+                        genreSection
                         trendingSection
                         watchSection
                     }
@@ -898,8 +898,8 @@ struct LibraryBookCard: View {
                 .font(.system(.subheadline, design: .serif, weight: .bold))
                 .foregroundStyle(.primary)
                 .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .frame(width: 92, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 92, height: 38, alignment: .topLeading)
             Text(book.authorText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
