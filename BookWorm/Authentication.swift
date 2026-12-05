@@ -279,6 +279,8 @@ private struct AuthenticationView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
             .navigationTitle(title)
             .onChange(of: mode) {
                 authentication.clearMessages()
