@@ -84,6 +84,16 @@ struct BookCover: View {
     var showsTitle = true
 
     var body: some View {
+        Color.clear
+            .overlay { coverContent }
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(.black.opacity(0.12), lineWidth: 0.5)
+            }
+    }
+
+    private var coverContent: some View {
         Group {
             if let imageURL {
                 AsyncImage(
@@ -111,11 +121,6 @@ struct BookCover: View {
             } else {
                 placeholder
             }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .stroke(.black.opacity(0.12), lineWidth: 0.5)
         }
     }
 
