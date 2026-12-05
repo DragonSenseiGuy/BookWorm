@@ -92,6 +92,8 @@ struct HomeView: View {
                         watchSection
                     }
                     .padding(.bottom, 112)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.always)
                 .scrollPosition($scrollPosition)
@@ -880,6 +882,7 @@ struct ContinueReadingCard: View {
 }
 
 struct LibraryBookCard: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let book: Book
     @ScaledMetric(relativeTo: .body) private var cardWidth = 104
     @ScaledMetric(relativeTo: .subheadline) private var coverWidth = 92
@@ -894,7 +897,10 @@ struct LibraryBookCard: View {
                 symbol: book.coverSymbol,
                 imageURL: book.thumbnailURL
             )
-            .frame(width: coverWidth, height: coverHeight)
+            .frame(
+                width: max(coverWidth, horizontalSizeClass == .regular ? 116 : 0),
+                height: max(coverHeight, horizontalSizeClass == .regular ? 174 : 0)
+            )
             .shadow(color: .black.opacity(0.18), radius: 5, y: 3)
 
             Text(book.title)
@@ -902,13 +908,17 @@ struct LibraryBookCard: View {
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(width: coverWidth, height: titleHeight, alignment: .topLeading)
+                .frame(
+                    width: max(coverWidth, horizontalSizeClass == .regular ? 116 : 0),
+                    height: titleHeight,
+                    alignment: .topLeading
+                )
             Text(book.authorText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
-        .frame(width: cardWidth, alignment: .leading)
+        .frame(width: max(cardWidth, horizontalSizeClass == .regular ? 132 : 0), alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(book.title), \(book.authorText)")
     }
