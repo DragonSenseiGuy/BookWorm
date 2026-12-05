@@ -87,6 +87,9 @@ struct HomeView: View {
                     }
                     continueReadingSection
                     recentlyViewedSection
+                    if selectedGenre == nil {
+                        freeToReadSection
+                    }
                     catalogSection
                     watchSection
                 }
@@ -222,6 +225,37 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, Theme.horizontalPadding)
                 }
+            }
+        }
+    }
+
+    // MARK: Free to Read
+
+    private var freeToReadSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                SectionHeader("Free to read")
+                Text("Public-domain classics you can read in full.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .padding(.horizontal, Theme.horizontalPadding)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(Gutenberg.classics) { book in
+                        NavigationLink {
+                            BookDetailView(book: book)
+                        } label: {
+                            BookTile(book: book)
+                                .frame(width: 96)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint("Opens book details")
+                    }
+                }
+                .padding(.horizontal, Theme.horizontalPadding)
             }
         }
     }

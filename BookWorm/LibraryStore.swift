@@ -8,16 +8,23 @@ struct ReadingActivity: Codable, Identifiable {
     var lastViewedAt: Date
 }
 
+struct ReaderPosition: Codable, Equatable {
+    var chapter: Int
+    var paragraph: Int
+}
+
 @MainActor
 @Observable
 final class LibraryStore {
     private struct StoredLibrary: Codable {
         var savedBooks: [Book]
         var activities: [ReadingActivity]
+        var readerPositions: [String: ReaderPosition]?
     }
 
     private(set) var savedBooks: [Book] = []
     private(set) var activities: [ReadingActivity] = []
+    private var readerPositions: [String: ReaderPosition] = [:]
 
     private let defaults: UserDefaults
     private let storageKey = "bookworm.local-library.v1"
@@ -84,6 +91,16 @@ final class LibraryStore {
         persist()
     }
 
+    func readerPosition(for book: Book) -> ReaderPosition? {
+        readerPositions[book.id]
+    }
+
+    func setReaderPosition(_ position: ReaderPosition, for book: Book) {
+        guard readerPositions[book.id] != position else { return }
+        readerPositions[book.id] = position
+        persist()
+    }
+
     private func restore() {
         guard
             let data = defaults.data(forKey: storageKey),
@@ -92,10 +109,15 @@ final class LibraryStore {
 
         savedBooks = stored.savedBooks
         activities = stored.activities.sorted { $0.lastViewedAt > $1.lastViewedAt }
+        readerPositions = stored.readerPositions ?? [:]
     }
 
     private func persist() {
-        let stored = StoredLibrary(savedBooks: savedBooks, activities: activities)
+        let stored = StoredLibrary(
+            savedBooks: savedBooks,
+            activities: activities,
+            readerPositions: readerPositions
+        )
         guard let data = try? JSONEncoder().encode(stored) else { return }
         defaults.set(data, forKey: storageKey)
     }
