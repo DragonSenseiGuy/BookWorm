@@ -318,7 +318,7 @@ struct ReelPage: View {
     }
 
     private var shareText: String {
-        "Watch \(reel.title) by \(reel.author) in Bookworm — \(reel.tagline)"
+        "Watch \(reel.title) by \(reel.author) in BookWorm — \(reel.tagline)"
     }
 
     private func togglePlayback() {

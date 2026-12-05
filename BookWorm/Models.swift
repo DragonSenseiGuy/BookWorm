@@ -56,7 +56,20 @@ struct Book: Identifiable, Codable, Hashable {
 
     // Intentional fallback artwork for books without a usable remote cover.
     var coverColors: [Color] {
-        [Color(red: 0.45, green: 0.35, blue: 0.75), Color(red: 0.18, green: 0.16, blue: 0.35)]
+        let palettes: [[Color]] = [
+            [Color(red: 0.45, green: 0.35, blue: 0.75), Color(red: 0.18, green: 0.16, blue: 0.35)],
+            [Color(red: 0.72, green: 0.32, blue: 0.38), Color(red: 0.32, green: 0.13, blue: 0.22)],
+            [Color(red: 0.20, green: 0.48, blue: 0.58), Color(red: 0.08, green: 0.22, blue: 0.31)],
+            [Color(red: 0.74, green: 0.45, blue: 0.20), Color(red: 0.34, green: 0.19, blue: 0.10)],
+            [Color(red: 0.35, green: 0.55, blue: 0.32), Color(red: 0.13, green: 0.27, blue: 0.17)],
+            [Color(red: 0.50, green: 0.36, blue: 0.66), Color(red: 0.22, green: 0.14, blue: 0.36)]
+        ]
+
+        var hash: UInt64 = 5381
+        for byte in id.utf8 {
+            hash = ((hash << 5) &+ hash) &+ UInt64(byte)
+        }
+        return palettes[Int(hash % UInt64(palettes.count))]
     }
 
     var coverSymbol: String { "book.closed.fill" }

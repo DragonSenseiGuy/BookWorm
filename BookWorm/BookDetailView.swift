@@ -161,18 +161,19 @@ struct BookDetailView: View {
         let publisher = nonempty(book.publisher)
         let publishedDate = nonempty(book.publishedDate)
 
-        if publisher != nil || publishedDate != nil || book.pageCount != nil {
+        let rows = [
+            publisher.map { ("Publisher", $0) },
+            publishedDate.map { ("Published", $0) },
+            book.pageCount.flatMap { $0 > 0 ? ("Pages", $0.formatted()) : nil }
+        ].compactMap { $0 }
+
+        if !rows.isEmpty {
             VStack(spacing: 0) {
-                if let publisher {
-                    factRow(label: "Publisher", value: publisher)
-                }
-                if let publishedDate {
-                    Divider()
-                    factRow(label: "Published", value: publishedDate)
-                }
-                if let pageCount = book.pageCount, pageCount > 0 {
-                    Divider()
-                    factRow(label: "Pages", value: pageCount.formatted())
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 {
+                        Divider()
+                    }
+                    factRow(label: row.0, value: row.1)
                 }
             }
             .padding(.horizontal, 16)

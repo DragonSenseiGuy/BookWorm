@@ -431,18 +431,19 @@ private struct MarketplaceListingDetailView: View {
 
     @ViewBuilder
     private var bookFacts: some View {
-        if listing.book.publisher != nil || listing.book.publishedDate != nil || listing.book.pageCount != nil {
+        let rows = [
+            listing.book.publisher.flatMap { $0.isEmpty ? nil : ("Publisher", $0) },
+            listing.book.publishedDate.flatMap { $0.isEmpty ? nil : ("Published", $0) },
+            listing.book.pageCount.flatMap { $0 > 0 ? ("Pages", $0.formatted()) : nil }
+        ].compactMap { $0 }
+
+        if !rows.isEmpty {
             VStack(spacing: 0) {
-                if let publisher = listing.book.publisher, !publisher.isEmpty {
-                    factRow("Publisher", publisher)
-                }
-                if let publishedDate = listing.book.publishedDate, !publishedDate.isEmpty {
-                    Divider()
-                    factRow("Published", publishedDate)
-                }
-                if let pageCount = listing.book.pageCount, pageCount > 0 {
-                    Divider()
-                    factRow("Pages", pageCount.formatted())
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 {
+                        Divider()
+                    }
+                    factRow(row.0, row.1)
                 }
             }
             .padding(.horizontal, 16)
@@ -710,7 +711,8 @@ private struct CartView: View {
                                     title: listing.book.title,
                                     colors: listing.book.coverColors,
                                     symbol: listing.book.coverSymbol,
-                                    imageURL: listing.book.thumbnailURL
+                                    imageURL: listing.book.thumbnailURL,
+                                    showsTitle: false
                                 )
                                 .frame(width: 48, height: 72)
 

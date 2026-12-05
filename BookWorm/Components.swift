@@ -3,7 +3,11 @@ import SwiftUI
 // MARK: - Theme
 
 enum Theme {
-    static let background = Color(uiColor: .systemGroupedBackground)
+    static let background = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? .systemGroupedBackground
+            : UIColor(red: 0.97, green: 0.95, blue: 0.91, alpha: 1)
+    })
     static let surface = Color(uiColor: .secondarySystemGroupedBackground)
     static let accent = Color(red: 0.48, green: 0.25, blue: 0.64)
     static let ring = accent
@@ -21,6 +25,7 @@ struct BookCover: View {
     let symbol: String
     var imageURL: URL? = nil
     var cornerRadius: CGFloat = 6
+    var showsTitle = true
 
     var body: some View {
         Group {
@@ -33,7 +38,7 @@ struct BookCover: View {
                     case .success(let image):
                         image
                             .resizable()
-                            .scaledToFit()
+                            .scaledToFill()
                             .background(.black.opacity(0.08))
                     case .empty:
                         placeholder
@@ -65,17 +70,19 @@ struct BookCover: View {
             )
             .overlay(alignment: .center) {
                 Image(systemName: symbol)
-                    .font(.system(size: 40))
+                    .font(.system(size: showsTitle ? 40 : 28))
                     .foregroundStyle(.white.opacity(0.85))
             }
             .overlay(alignment: .bottom) {
-                Text(title.uppercased())
-                    .font(.system(size: 11, weight: .heavy, design: .serif))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .padding(.horizontal, 6)
-                    .padding(.bottom, 10)
+                if showsTitle {
+                    Text(title.uppercased())
+                        .font(.system(size: 11, weight: .heavy, design: .serif))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .padding(.horizontal, 6)
+                        .padding(.bottom, 10)
+                }
             }
     }
 }

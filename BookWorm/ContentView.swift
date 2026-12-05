@@ -671,7 +671,7 @@ struct CatalogMessage: View {
                 .font(.headline)
             Text(message)
                 .font(.subheadline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
             if let actionTitle, let action {
@@ -688,6 +688,7 @@ struct CatalogMessage: View {
 // MARK: - Continue Reading Card
 
 struct ContinueReadingCard: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let activity: ReadingActivity
     @ScaledMetric(relativeTo: .body) private var coverWidth = 54
     @ScaledMetric(relativeTo: .body) private var coverHeight = 80
@@ -699,7 +700,8 @@ struct ContinueReadingCard: View {
                 title: activity.book.title,
                 colors: activity.book.coverColors,
                 symbol: activity.book.coverSymbol,
-                imageURL: activity.book.thumbnailURL
+                imageURL: activity.book.thumbnailURL,
+                showsTitle: false
             )
                 .frame(width: coverWidth, height: coverHeight)
                 .shadow(color: .black.opacity(0.15), radius: 3, y: 2)
@@ -719,7 +721,7 @@ struct ContinueReadingCard: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
-            .frame(width: detailsWidth, alignment: .leading)
+            .frame(width: max(detailsWidth, horizontalSizeClass == .regular ? 210 : 0), alignment: .leading)
         }
         .padding(12)
         .frame(minHeight: coverHeight)
