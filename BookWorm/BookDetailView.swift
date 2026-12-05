@@ -9,7 +9,7 @@ struct BookDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 coverAndTitle
                 readingProgress
                 facts
@@ -45,7 +45,7 @@ struct BookDetailView: View {
                 links
             }
             .padding(.horizontal, 20)
-            .padding(.top, 20)
+            .padding(.top, 12)
             .padding(.bottom, 112)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
@@ -254,7 +254,7 @@ struct BookDetailView: View {
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
-        .padding(.vertical, 11)
+        .padding(.vertical, 9)
     }
 
     private func detailSection<Content: View>(
