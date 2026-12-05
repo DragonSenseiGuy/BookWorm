@@ -16,6 +16,7 @@ final class CatalogStore {
     private(set) var sectionTitle = "Trending Books"
 
     private let service: GoogleBooksService
+    private let fallbackService = OpenLibraryService()
     private var currentRequest: Request = .home
     private var requestTask: Task<[Book], Error>?
     private var requestID = UUID()
@@ -62,14 +63,25 @@ final class CatalogStore {
         errorMessage = nil
         isLoading = true
 
-        let task = Task { [service] in
-            switch request {
-            case .home:
-                try await service.homeBooks()
-            case .search(let query):
-                try await service.search(for: query)
-            case .genre(let genre):
-                try await service.books(inSubject: genre)
+        let task = Task { [service, fallbackService] in
+            do {
+                switch request {
+                case .home:
+                    return try await service.homeBooks()
+                case .search(let query):
+                    return try await service.search(for: query)
+                case .genre(let genre):
+                    return try await service.books(inSubject: genre)
+                }
+            } catch GoogleBooksService.ServiceError.rateLimited {
+                switch request {
+                case .home:
+                    return try await fallbackService.books(inSubject: "Fiction")
+                case .search(let query):
+                    return try await fallbackService.search(for: query)
+                case .genre(let genre):
+                    return try await fallbackService.books(inSubject: genre)
+                }
             }
         }
         requestTask = task
