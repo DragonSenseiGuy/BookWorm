@@ -17,6 +17,7 @@ struct Book: Identifiable, Codable, Hashable {
     let previewURL: URL?
     let informationURL: URL?
     let isbn13: String?
+    let gutenbergID: Int?
 
     init(
         id: String,
@@ -32,7 +33,8 @@ struct Book: Identifiable, Codable, Hashable {
         thumbnailURL: URL? = nil,
         previewURL: URL? = nil,
         informationURL: URL? = nil,
-        isbn13: String? = nil
+        isbn13: String? = nil,
+        gutenbergID: Int? = nil
     ) {
         self.id = id
         self.title = title
@@ -48,6 +50,17 @@ struct Book: Identifiable, Codable, Hashable {
         self.previewURL = previewURL
         self.informationURL = informationURL
         self.isbn13 = isbn13
+        self.gutenbergID = gutenbergID
+    }
+
+    func withGutenbergID(_ id: Int) -> Book {
+        Book(
+            id: self.id, title: title, authors: authors, description: description,
+            publisher: publisher, publishedDate: publishedDate, pageCount: pageCount,
+            categories: categories, averageRating: averageRating, ratingsCount: ratingsCount,
+            thumbnailURL: thumbnailURL, previewURL: previewURL, informationURL: informationURL,
+            isbn13: isbn13, gutenbergID: id
+        )
     }
 
     var authorText: String {

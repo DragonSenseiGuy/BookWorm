@@ -5,7 +5,14 @@ struct BookDetailView: View {
     @Environment(LibraryStore.self) private var library
     @State private var browserPage: BrowserPage?
     @State private var isDescriptionExpanded = false
+    @State private var gutenbergID: Int?
+    @State private var isReading = false
     let book: Book
+
+    private var readableBook: Book {
+        guard let gutenbergID, book.gutenbergID == nil else { return book }
+        return book.withGutenbergID(gutenbergID)
+    }
 
     var body: some View {
         ScrollView {
@@ -68,6 +75,15 @@ struct BookDetailView: View {
         }
         .task(id: book.id) {
             library.recordViewed(book)
+            gutenbergID = await GutenbergService.shared.gutenbergID(for: book)
+            if gutenbergID != nil {
+                library.recordViewed(readableBook)
+            }
+        }
+        .fullScreenCover(isPresented: $isReading) {
+            if let gutenbergID {
+                ReaderView(book: readableBook, gutenbergID: gutenbergID)
+            }
         }
         .sheet(item: $browserPage) { page in
             InAppBrowser(url: page.url)
@@ -119,18 +135,22 @@ struct BookDetailView: View {
 
     private var actions: some View {
         HStack(spacing: 10) {
-            Button {
-                library.toggleSaved(book)
-            } label: {
-                Label(
-                    library.isSaved(book) ? "Saved" : "Save",
-                    systemImage: library.isSaved(book) ? "bookmark.fill" : "bookmark"
-                )
-            }
-            .buttonStyle(.primary)
-            .accessibilityLabel(library.isSaved(book) ? "Remove from Saved" : "Save book")
+            if gutenbergID != nil {
+                Button {
+                    isReading = true
+                } label: {
+                    Label(library.progress(for: book) > 0 ? "Continue reading" : "Read", systemImage: "book")
+                }
+                .buttonStyle(.primary)
 
-            if let previewURL = book.previewURL {
+                saveButton
+                    .buttonStyle(.secondary)
+            } else {
+                saveButton
+                    .buttonStyle(.primary)
+            }
+
+            if gutenbergID == nil, let previewURL = book.previewURL {
                 Button {
                     browserPage = BrowserPage(url: previewURL)
                 } label: {
@@ -139,6 +159,18 @@ struct BookDetailView: View {
                 .buttonStyle(.secondary)
             }
         }
+    }
+
+    private var saveButton: some View {
+        Button {
+            library.toggleSaved(readableBook)
+        } label: {
+            Label(
+                library.isSaved(book) ? "Saved" : "Save",
+                systemImage: library.isSaved(book) ? "bookmark.fill" : "bookmark"
+            )
+        }
+        .accessibilityLabel(library.isSaved(book) ? "Remove from Saved" : "Save book")
     }
 
     private var readingProgress: some View {
