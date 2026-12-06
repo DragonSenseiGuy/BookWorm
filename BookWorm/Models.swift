@@ -18,6 +18,8 @@ struct Book: Identifiable, Codable, Hashable {
     let informationURL: URL?
     let isbn13: String?
     let gutenbergID: Int?
+    /// ISO 639-1 code of this edition, when the catalog reports one.
+    let language: String?
 
     init(
         id: String,
@@ -34,7 +36,8 @@ struct Book: Identifiable, Codable, Hashable {
         previewURL: URL? = nil,
         informationURL: URL? = nil,
         isbn13: String? = nil,
-        gutenbergID: Int? = nil
+        gutenbergID: Int? = nil,
+        language: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -51,6 +54,7 @@ struct Book: Identifiable, Codable, Hashable {
         self.informationURL = informationURL
         self.isbn13 = isbn13
         self.gutenbergID = gutenbergID
+        self.language = language
     }
 
     func withGutenbergID(_ id: Int) -> Book {
@@ -59,7 +63,7 @@ struct Book: Identifiable, Codable, Hashable {
             publisher: publisher, publishedDate: publishedDate, pageCount: pageCount,
             categories: categories, averageRating: averageRating, ratingsCount: ratingsCount,
             thumbnailURL: thumbnailURL, previewURL: previewURL, informationURL: informationURL,
-            isbn13: isbn13, gutenbergID: id
+            isbn13: isbn13, gutenbergID: id, language: language
         )
     }
 

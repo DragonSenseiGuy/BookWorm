@@ -136,15 +136,34 @@ actor GutenbergService {
            let (data, response) = try? await session.data(from: url),
            (response as? HTTPURLResponse)?.statusCode == 200,
            let result = try? JSONDecoder().decode(LookupResponse.self, from: data) {
-            match = result.docs.lazy.compactMap { doc -> Int? in
-                guard let title = doc.title else { return nil }
+            let candidates = result.docs.flatMap { doc -> [Int] in
+                guard let title = doc.title else { return [] }
                 let candidate = Self.normalized(title)
-                guard candidate.hasPrefix(wanted) || wanted.hasPrefix(candidate) else { return nil }
-                return doc.id_project_gutenberg?.lazy.compactMap { Int($0) }.first
-            }.first
+                guard candidate.hasPrefix(wanted) || wanted.hasPrefix(candidate) else { return [] }
+                return doc.id_project_gutenberg?.compactMap { Int($0) } ?? []
+            }
+            if let language = book.language?.prefix(2).lowercased() {
+                // A translation can share the original's title, so check each edition's own language.
+                for id in candidates.prefix(6) where await self.language(of: id) == language {
+                    match = id
+                    break
+                }
+            } else {
+                match = candidates.first
+            }
         }
         lookups[book.id] = match
         return match
+    }
+
+    private func language(of id: Int) async -> String? {
+        guard let url = URL(string: "https://www.gutenberg.org/ebooks/\(id).rdf"),
+              let (data, response) = try? await session.data(from: url),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let rdf = String(data: data, encoding: .utf8),
+              let found = rdf.firstMatch(of: /<dcterms:language>[\s\S]*?>([a-z]{2,3})<\/rdf:value>/)
+        else { return nil }
+        return String(found.1.prefix(2))
     }
 
     private struct LookupResponse: Decodable {
@@ -287,13 +306,17 @@ actor GutenbergService {
         return String(body)
     }
 
-    private static let headingPattern = /^(chapter|book|part|letter|stave|volume|act|canto)\s+([0-9]+|[ivxlcdm]+|[a-z-]+)\b.*$/
+    private static let headingPattern = /^(chapter|book|part|stave|volume|act|canto)\s+([0-9]+|[ivxlcdm]+|[a-z-]+)\b.*$/
+        .ignoresCase()
+    /// "Letter 4" is a section; "Letter from Miss Mina Murray…" is a caption inside a chapter.
+    private static let letterPattern = /^letter\s+([0-9]+|[ivxlc]+)\b.*$/
         .ignoresCase()
 
     private static func isHeading(_ line: String) -> Bool {
         guard line.count <= 70 else { return false }
         let line = line.trimmingCharacters(in: CharacterSet(charactersIn: "[]_ "))
         if line.wholeMatch(of: headingPattern) != nil { return true }
+        if line.wholeMatch(of: letterPattern) != nil { return true }
         if line.wholeMatch(of: /^[IVXLC]+\.?$/) != nil { return true }
         return line.wholeMatch(of: /^[IVXLC]+\.\s+[A-Z][A-Z0-9’',.\- ]+$/) != nil
     }
