@@ -144,7 +144,7 @@ actor GutenbergService {
             }
             if let language = book.language?.prefix(2).lowercased() {
                 // A translation can share the original's title, so check each edition's own language.
-                for id in candidates.prefix(6) where await self.language(of: id) == language {
+                for id in candidates.prefix(20) where await self.languages(of: id).contains(language) {
                     match = id
                     break
                 }
@@ -156,14 +156,15 @@ actor GutenbergService {
         return match
     }
 
-    private func language(of id: Int) async -> String? {
+    /// Every language Gutenberg lists for an edition; a bilingual one lists more than one.
+    private func languages(of id: Int) async -> [String] {
         guard let url = URL(string: "https://www.gutenberg.org/ebooks/\(id).rdf"),
               let (data, response) = try? await session.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200,
-              let rdf = String(data: data, encoding: .utf8),
-              let found = rdf.firstMatch(of: /<dcterms:language>[\s\S]*?>([a-z]{2,3})<\/rdf:value>/)
-        else { return nil }
-        return String(found.1.prefix(2))
+              let rdf = String(data: data, encoding: .utf8)
+        else { return [] }
+        return rdf.matches(of: /<dcterms:language>[\s\S]*?>([a-z]{2,3})<\/rdf:value>/)
+            .map { String($0.1.prefix(2)) }
     }
 
     private struct LookupResponse: Decodable {
@@ -308,8 +309,8 @@ actor GutenbergService {
 
     private static let headingPattern = /^(chapter|book|part|stave|volume|act|canto)\s+([0-9]+|[ivxlcdm]+|[a-z-]+)\b.*$/
         .ignoresCase()
-    /// "Letter 4" is a section; "Letter from Miss Mina Murray…" is a caption inside a chapter.
-    private static let letterPattern = /^letter\s+([0-9]+|[ivxlc]+)\b.*$/
+    /// "Letter 4" and "Letter the First" are sections; "Letter from Miss Mina Murray…" is a caption inside a chapter.
+    private static let letterPattern = /^letter\s+([0-9]+|[ivxlc]+|the\s+[a-z-]+)\b.*$/
         .ignoresCase()
 
     private static func isHeading(_ line: String) -> Bool {
