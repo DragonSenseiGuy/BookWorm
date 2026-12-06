@@ -157,7 +157,8 @@ private struct Volume: Decodable {
             thumbnailURL: volumeInfo?.imageLinks?.bestImageURL,
             previewURL: volumeInfo?.previewLink.flatMap(URL.init(string:)),
             informationURL: volumeInfo?.infoLink.flatMap(URL.init(string:)),
-            isbn13: volumeInfo?.industryIdentifiers?.first(where: { $0.type == "ISBN_13" })?.identifier
+            isbn13: volumeInfo?.industryIdentifiers?.first(where: { $0.type == "ISBN_13" })?.identifier,
+            language: volumeInfo?.language
         )
     }
 }
@@ -176,6 +177,7 @@ private struct VolumeInfo: Decodable {
     let previewLink: String?
     let infoLink: String?
     let industryIdentifiers: [IndustryIdentifier]?
+    let language: String?
 }
 
 private struct ImageLinks: Decodable {

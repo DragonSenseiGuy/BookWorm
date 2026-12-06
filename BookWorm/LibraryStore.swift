@@ -91,13 +91,19 @@ final class LibraryStore {
         persist()
     }
 
+    /// The same Gutenberg text shares one bookmark, whichever catalog entry opened it.
+    private func readerKey(for book: Book) -> String {
+        book.gutenbergID.map { "gutenberg-\($0)" } ?? book.id
+    }
+
     func readerPosition(for book: Book) -> ReaderPosition? {
-        readerPositions[book.id]
+        readerPositions[readerKey(for: book)] ?? readerPositions[book.id]
     }
 
     func setReaderPosition(_ position: ReaderPosition, for book: Book) {
-        guard readerPositions[book.id] != position else { return }
-        readerPositions[book.id] = position
+        let key = readerKey(for: book)
+        guard readerPositions[key] != position else { return }
+        readerPositions[key] = position
         persist()
     }
 
