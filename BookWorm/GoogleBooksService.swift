@@ -10,6 +10,7 @@ struct GoogleBooksService {
         case invalidQuery
         case invalidResponse
         case requestFailed(statusCode: Int)
+        case rateLimited
         case serviceUnavailable
 
         var errorDescription: String? {
@@ -20,6 +21,8 @@ struct GoogleBooksService {
                 "Google Books returned an invalid response."
             case .requestFailed(let statusCode):
                 "Google Books could not complete the request (HTTP \(statusCode))."
+            case .rateLimited:
+                "Google Books is receiving too many requests right now. Please try again later."
             case .serviceUnavailable:
                 "The book service is temporarily busy. Please try again."
             }
@@ -87,6 +90,10 @@ struct GoogleBooksService {
                 } catch {
                     throw ServiceError.invalidResponse
                 }
+            }
+
+            if response.statusCode == 429 {
+                throw ServiceError.rateLimited
             }
 
             guard response.statusCode == 503 else {
