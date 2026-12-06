@@ -250,6 +250,8 @@ private struct SellerListingCard: View {
                 Text(listing.price, format: .currency(code: "USD"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
                 Menu {
                     Button("Edit", systemImage: "pencil", action: edit)
@@ -280,6 +282,8 @@ private struct MarketplaceListingCard: View {
                     Text(listing.price, format: .currency(code: "USD"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
+                        .fixedSize()
+                        .layoutPriority(1)
                     Text(listing.condition.title)
                         .font(.caption)
                         .foregroundStyle(Theme.textTertiary)
