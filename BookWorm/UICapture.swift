@@ -10,7 +10,7 @@ enum UICapture {
     static var initialTab: Int {
         switch screen {
         case "saved", "saved-empty": 1
-        case "sell", "composer", "signin": 2
+        case "sell", "composer", "picker", "signin": 2
         case "buy", "cart", "listing": 3
         default: 0
         }
@@ -109,7 +109,7 @@ struct UICaptureRoot: View {
             NavigationStack { BookDetailView(book: UICapture.modern[0]) }
         case "detail-classic":
             NavigationStack { BookDetailView(book: Gutenberg.classics[0]) }
-        case "search":
+        case "search", "search-results":
             NavigationStack { SearchResultsView() }
         case "reader", "contents":
             ReaderView(book: Gutenberg.classics[0], gutenbergID: 1342)

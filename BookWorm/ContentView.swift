@@ -101,9 +101,9 @@ struct HomeView: View {
                         searchField
                         genrePicker
                     }
-                    continueReadingSection
-                    recentlyViewedSection
                     if selectedGenre == nil {
+                        continueReadingSection
+                        recentlyViewedSection
                         freeToReadSection
                     }
                     catalogSection
@@ -120,9 +120,22 @@ struct HomeView: View {
             .navigationTitle("Discover")
         }
         .task {
+            #if DEBUG
+            if UICapture.screen == "genre" {
+                selectedGenre = "Fantasy"
+                await catalog.loadGenre("Fantasy")
+                return
+            }
+            #endif
             if catalog.books.isEmpty {
                 await catalog.loadHome()
             }
+            #if DEBUG
+            if UICapture.screen == "discover-bottom" {
+                try? await Task.sleep(for: .seconds(2))
+                scrollPosition.scrollTo(edge: .bottom)
+            }
+            #endif
         }
         .onDisappear {
             catalog.cancelRequest()
@@ -473,6 +486,11 @@ struct SearchResultsView: View {
         .onSubmit(of: .search) {
             submit(searchText)
         }
+        #if DEBUG
+        .task {
+            if UICapture.screen == "search-results" { submit("dune") }
+        }
+        #endif
         .task(id: searchText) {
             guard submittedQuery == nil else { return }
 

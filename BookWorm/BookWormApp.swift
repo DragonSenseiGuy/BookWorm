@@ -47,6 +47,7 @@ struct BookWormApp: App {
                 .environment(marketplace)
                 .environment(authentication)
                 .preferredColorScheme(.dark)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .task { authentication.start() }
                 .onOpenURL { url in
                     Task { await authentication.handleOpenURL(url) }

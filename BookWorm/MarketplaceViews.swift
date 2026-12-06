@@ -92,6 +92,7 @@ struct SellView: View {
             #if DEBUG
             .task {
                 if UICapture.screen == "composer" { editingListing = marketplace.myListings.first }
+                if UICapture.screen == "picker" { isAddingListing = true }
             }
             #endif
             .toolbar {
