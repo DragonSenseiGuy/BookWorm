@@ -45,6 +45,8 @@ extension View {
 
     func screenBackground() -> some View {
         background(Theme.background.ignoresSafeArea())
+            // Covers and text must not show through behind the navigation title.
+            .scrollEdgeEffectStyle(.hard, for: .top)
     }
 }
 
