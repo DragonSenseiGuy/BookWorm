@@ -1,5 +1,7 @@
 # BookWorm
 
+<img src="BookWorm/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="BookWorm logo" width="128">
+
 BookWorm is an iOS app for discovering books, keeping a personal reading list, and buying or selling used books with other readers. The catalog comes from Google Books, saved books and reading progress stay on the device, and the optional marketplace syncs through Supabase.
 
 ## Demo
