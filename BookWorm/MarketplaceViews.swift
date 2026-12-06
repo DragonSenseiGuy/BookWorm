@@ -680,6 +680,7 @@ private struct CartView: View {
                                     Button("Remove", role: .destructive) {
                                         marketplace.toggleCart(listing)
                                     }
+                                    .tint(.red)
                                 }
                             }
                         }
