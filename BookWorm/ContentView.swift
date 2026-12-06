@@ -196,7 +196,7 @@ struct HomeView: View {
                 SectionHeader("Continue reading")
 
                 VStack(spacing: 0) {
-                    ForEach(Array(library.continueReading.enumerated()), id: \.element.id) { index, activity in
+                    ForEach(Array(library.continueReading.prefix(2).enumerated()), id: \.element.id) { index, activity in
                         if index > 0 {
                             RowDivider(leading: 76)
                         }
@@ -220,14 +220,15 @@ struct HomeView: View {
 
     @ViewBuilder
     private var recentlyViewedSection: some View {
-        if !library.recentlyViewed.isEmpty {
+        let books = library.recentlyViewed.filter { $0.progress <= 0 || $0.progress >= 1 }.map(\.book)
+        if !books.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader("Recently viewed")
                     .padding(.horizontal, Theme.horizontalPadding)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(library.recentlyViewed.map(\.book)) { book in
+                        ForEach(books) { book in
                             NavigationLink {
                                 BookDetailView(book: book)
                             } label: {

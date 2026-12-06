@@ -145,6 +145,7 @@ struct BookDetailView: View {
 
                 saveButton
                     .buttonStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
             } else {
                 saveButton
                     .buttonStyle(.primary)

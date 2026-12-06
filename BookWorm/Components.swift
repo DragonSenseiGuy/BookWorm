@@ -13,7 +13,7 @@ enum Theme {
     static let textTertiary = Color(red: 0.56, green: 0.56, blue: 0.59)
     static let accent = Color(red: 0.89, green: 0.70, blue: 0.42)
 
-    static let horizontalPadding: CGFloat = 20
+    static let horizontalPadding: CGFloat = 16
     static let cornerRadius: CGFloat = 12
     static let coverRadius: CGFloat = 4
     static let readableWidth: CGFloat = 720
@@ -56,6 +56,7 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
             .foregroundStyle(Theme.background)
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, 16)
@@ -70,6 +71,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
             .foregroundStyle(Theme.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 44)
             .padding(.horizontal, 16)

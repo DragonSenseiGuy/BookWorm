@@ -292,23 +292,15 @@ private struct MarketplaceListingCard: View {
     var body: some View {
         Button(action: openDetails) {
             BookTile(book: listing.book) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(listing.price, format: .currency(code: "USD"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
-                        .fixedSize()
-                        .layoutPriority(1)
-                    Text(listing.condition.title)
+                        .lineLimit(1)
+                    Text(marketplace.isInCart(listing) ? "\(listing.condition.title) · In cart" : listing.condition.title)
                         .font(.caption)
                         .foregroundStyle(Theme.textTertiary)
                         .lineLimit(1)
-                    Spacer(minLength: 0)
-                    if marketplace.isInCart(listing) {
-                        Image(systemName: "checkmark")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                            .accessibilityLabel("In cart")
-                    }
                 }
                 .padding(.top, 4)
             }
@@ -473,6 +465,7 @@ private struct ListingComposerView: View {
                                 self.selectedBook = nil
                             }
                         }
+                        .listRowBackground(Theme.surface)
 
                         Section("Listing details") {
                             Picker("Condition", selection: $condition) {
@@ -489,6 +482,7 @@ private struct ListingComposerView: View {
                             TextField("Notes (optional)", text: $notes, axis: .vertical)
                                 .lineLimit(3...6)
                         }
+                        .listRowBackground(Theme.surface)
                     }
                     .scrollContentBackground(.hidden)
                     .background(Theme.background)
@@ -702,6 +696,7 @@ private struct CartView: View {
                                 }
                             }
                         }
+                        .listRowBackground(Theme.surface)
 
                         Section {
                             HStack {
@@ -714,9 +709,9 @@ private struct CartView: View {
                                     .foregroundStyle(Theme.accent)
                             }
                         }
+                        .listRowBackground(Theme.surface)
                     }
                     .scrollContentBackground(.hidden)
-                    .listRowBackground(Theme.surface)
                     .safeAreaInset(edge: .bottom) {
                         Button("Checkout") {
                             showingConfirmation = true
