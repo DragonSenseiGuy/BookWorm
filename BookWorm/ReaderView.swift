@@ -6,6 +6,7 @@ struct ReaderView: View {
     @Environment(LibraryStore.self) private var library
     @AppStorage("reader.fontSize") private var fontSize = 19.0
     @AppStorage("reader.serif") private var usesSerif = true
+    @ScaledMetric(relativeTo: .body) private var textScale = 1.0
 
     let book: Book
     let gutenbergID: Int
@@ -58,19 +59,19 @@ struct ReaderView: View {
         let chapter = chapters[chapterIndex]
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: fontSize * 0.9) {
+                LazyVStack(alignment: .leading, spacing: textSize * 0.9) {
                     Text(chapter.title)
-                        .font(.system(size: fontSize * 1.3, weight: .semibold, design: textDesign))
+                        .font(.system(size: textSize * 1.3, weight: .semibold, design: textDesign))
                         .foregroundStyle(Theme.textPrimary)
                         .padding(.top, 12)
-                        .padding(.bottom, fontSize * 0.5)
+                        .padding(.bottom, textSize * 0.5)
                         .accessibilityAddTraits(.isHeader)
 
                     ForEach(Array(chapter.paragraphs.enumerated()), id: \.offset) { index, paragraph in
                         Text(paragraph)
-                            .font(.system(size: fontSize, design: textDesign))
+                            .font(.system(size: textSize, design: textDesign))
                             .foregroundStyle(Theme.textPrimary.opacity(0.9))
-                            .lineSpacing(fontSize * 0.4)
+                            .lineSpacing(textSize * 0.4)
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                             .id(index)
@@ -84,8 +85,11 @@ struct ReaderView: View {
                 .padding(.bottom, 32)
                 .readableWidth(640)
             }
-            .scrollPosition(id: $paragraphID, anchor: .top)
-            .onChange(of: paragraphID) { savePosition() }
+            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.01) { visible in
+                guard let top = visible.min() else { return }
+                paragraphID = top
+                savePosition()
+            }
             .task(id: chapterIndex) {
                 guard let target = pendingRestore else { return }
                 pendingRestore = nil
@@ -184,6 +188,7 @@ struct ReaderView: View {
     // MARK: State
 
     private var textDesign: Font.Design { usesSerif ? .serif : .default }
+    private var textSize: Double { min(fontSize * textScale, 60) }
 
     private func load() async {
         errorMessage = nil
