@@ -41,7 +41,7 @@ struct ReaderView: View {
                 }
             }
             .screenBackground()
-            .navigationTitle(chapters.isEmpty ? book.title : chapters[chapterIndex].title)
+            .navigationTitle(book.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .sheet(isPresented: $showingContents) { contents }
@@ -177,6 +177,7 @@ struct ReaderView: View {
                 }
                 .listRowBackground(Theme.surface)
             }
+            .contentMargins(.top, 8, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .screenBackground()
             .navigationTitle("Contents")

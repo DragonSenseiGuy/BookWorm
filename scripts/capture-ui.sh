@@ -15,7 +15,7 @@ xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --
 rm -rf "$OUT"; mkdir -p "$OUT"
 n=1
 for screen in $SCREENS; do
-  xcrun simctl launch --terminate-running-process "$UDID" bookworm.BookWorm -UICapture "$screen" >/dev/null
+  xcrun simctl launch --terminate-running-process "$UDID" bookworm.BookWorm -UICapture "$screen" -reader.serif YES -reader.fontSize 19 >/dev/null
   sleep "${CAPTURE_WAIT:-6}"
   xcrun simctl io "$UDID" screenshot --type=jpeg "$OUT/$(printf %02d $n)-$screen.jpg" >/dev/null 2>&1
   sips -Z 1400 "$OUT/$(printf %02d $n)-$screen.jpg" >/dev/null

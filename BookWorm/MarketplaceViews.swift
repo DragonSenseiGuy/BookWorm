@@ -300,7 +300,7 @@ private struct MarketplaceListingCard: View {
                     Text(marketplace.isInCart(listing) ? "\(listing.condition.title) · In cart" : listing.condition.title)
                         .font(.caption)
                         .foregroundStyle(Theme.textTertiary)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 .padding(.top, 4)
             }
@@ -664,6 +664,7 @@ private struct BookPickerView: View {
 
 private struct CartView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(MarketplaceStore.self) private var marketplace
     @State private var showingConfirmation = false
 
@@ -683,10 +684,18 @@ private struct CartView: View {
                     List {
                         Section {
                             ForEach(marketplace.cartListings) { listing in
-                                BookRow(book: listing.book, detail: listing.condition.title) {
-                                    Text(listing.price, format: .currency(code: "USD"))
-                                        .font(.subheadline.weight(.medium))
-                                        .foregroundStyle(Theme.textPrimary)
+                                let price = listing.price.formatted(.currency(code: "USD"))
+                                Group {
+                                    if dynamicTypeSize.isAccessibilitySize {
+                                        BookRow(book: listing.book, detail: "\(listing.condition.title) · \(price)")
+                                    } else {
+                                        BookRow(book: listing.book, detail: listing.condition.title) {
+                                            Text(price)
+                                                .font(.subheadline.weight(.medium))
+                                                .foregroundStyle(Theme.textPrimary)
+                                                .fixedSize()
+                                        }
+                                    }
                                 }
                                 .swipeActions {
                                     Button("Remove", role: .destructive) {
@@ -711,6 +720,7 @@ private struct CartView: View {
                         }
                         .listRowBackground(Theme.surface)
                     }
+                    .contentMargins(.top, 8, for: .scrollContent)
                     .scrollContentBackground(.hidden)
                     .safeAreaInset(edge: .bottom) {
                         Button("Checkout") {
