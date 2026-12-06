@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class CatalogStore {
-    private enum Request {
+    enum Request {
         case home
         case search(String)
         case genre(String)
@@ -61,6 +61,14 @@ final class CatalogStore {
         sectionTitle = title(for: request)
         errorMessage = nil
         isLoading = true
+
+        #if DEBUG
+        if UICapture.isActive {
+            books = UICapture.catalog(for: request)
+            isLoading = false
+            return
+        }
+        #endif
 
         let task = Task { [service] in
             switch request {

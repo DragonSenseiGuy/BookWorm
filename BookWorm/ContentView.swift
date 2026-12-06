@@ -5,17 +5,21 @@ struct ContentView: View {
     @Environment(MarketplaceStore.self) private var marketplace
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var selection = ContentView.initialTab
+
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             HomeView()
                 .tabItem {
                     Label("Discover", systemImage: "book")
                 }
+                .tag(0)
 
             SavedBooksView()
                 .tabItem {
                     Label("Saved", systemImage: "bookmark")
                 }
+                .tag(1)
 
             AuthenticationGate(title: "Sell", systemImage: "tag") {
                 SellView()
@@ -23,6 +27,7 @@ struct ContentView: View {
                 .tabItem {
                     Label("Sell", systemImage: "tag")
                 }
+                .tag(2)
 
             AuthenticationGate(title: "Buy", systemImage: "bag") {
                 BuyView()
@@ -30,6 +35,7 @@ struct ContentView: View {
                 .tabItem {
                     Label("Buy", systemImage: "bag")
                 }
+                .tag(3)
         }
         .tint(Theme.textPrimary)
         .onChange(of: authentication.userID, initial: true) { _, newUserID in
@@ -49,6 +55,16 @@ struct ContentView: View {
             guard newPhase == .active, let userID = authentication.userID else { return }
             Task { await marketplace.refreshWhenActive(for: userID) }
         }
+    }
+}
+
+extension ContentView {
+    static var initialTab: Int {
+        #if DEBUG
+        UICapture.initialTab
+        #else
+        0
+        #endif
     }
 }
 

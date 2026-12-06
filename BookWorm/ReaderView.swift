@@ -46,7 +46,12 @@ struct ReaderView: View {
             .toolbar { toolbar }
             .sheet(isPresented: $showingContents) { contents }
         }
-        .task { await load() }
+        .task {
+            await load()
+            #if DEBUG
+            if UICapture.screen == "contents" { showingContents = true }
+            #endif
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { savePosition() }
         }

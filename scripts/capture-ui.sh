@@ -1,0 +1,25 @@
+#!/bin/sh
+# Builds the Debug app and screenshots each fixed screen (see BookWorm/UICapture.swift).
+# Usage: scripts/capture-ui.sh <output-dir> [simulator-udid]
+set -eu
+OUT=${1:?output dir}
+UDID=${2:-EDD9B083-63F1-44E6-9A7B-0A6964CC2561}
+SCREENS="discover saved saved-empty search detail detail-classic reader contents signin sell composer buy listing cart"
+cd "$(dirname "$0")/.."
+xcodebuild -project BookWorm.xcodeproj -scheme BookWorm -configuration Debug \
+  -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData build \
+  >DerivedData/capture-build.log 2>&1 || { grep -E "error:" DerivedData/capture-build.log >&2; exit 1; }
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+xcrun simctl install "$UDID" DerivedData/Build/Products/Debug-iphonesimulator/BookWorm.app
+xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+rm -rf "$OUT"; mkdir -p "$OUT"
+n=1
+for screen in $SCREENS; do
+  xcrun simctl launch --terminate-running-process "$UDID" bookworm.BookWorm -UICapture "$screen" >/dev/null
+  sleep "${CAPTURE_WAIT:-6}"
+  xcrun simctl io "$UDID" screenshot --type=jpeg "$OUT/$(printf %02d $n)-$screen.jpg" >/dev/null 2>&1
+  sips -Z 1400 "$OUT/$(printf %02d $n)-$screen.jpg" >/dev/null
+  n=$((n + 1))
+done
+xcrun simctl terminate "$UDID" bookworm.BookWorm >/dev/null 2>&1 || true
+ls "$OUT" | wc -l | tr -d ' '

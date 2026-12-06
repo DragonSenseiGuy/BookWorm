@@ -89,6 +89,11 @@ struct SellView: View {
             }
             .screenBackground()
             .navigationTitle("Sell")
+            #if DEBUG
+            .task {
+                if UICapture.screen == "composer" { editingListing = marketplace.myListings.first }
+            }
+            #endif
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Refresh", systemImage: "arrow.clockwise") {
@@ -208,6 +213,15 @@ struct BuyView: View {
                 }
             }
             .navigationTitle("Buy")
+            #if DEBUG
+            .task {
+                switch UICapture.screen {
+                case "cart": showingCart = true
+                case "listing": selectedListing = marketplace.availableListings.first
+                default: break
+                }
+            }
+            #endif
             .searchable(text: $searchText, prompt: "Find used books")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
