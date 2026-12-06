@@ -4,7 +4,7 @@
 set -eu
 OUT=${1:?output dir}
 UDID=${2:-EDD9B083-63F1-44E6-9A7B-0A6964CC2561}
-SCREENS="${SCREENS:-discover discover-bottom genre saved saved-empty search search-results detail detail-classic reader contents signin sell sell-empty picker composer buy buy-empty listing cart cart-empty}"
+SCREENS="${SCREENS:-discover discover-bottom genre saved saved-empty search search-results detail detail-classic reader contents signin signin-error sell sell-empty picker composer buy buy-empty buy-error listing cart cart-empty}"
 cd "$(dirname "$0")/.."
 xcodebuild -project BookWorm.xcodeproj -scheme BookWorm -configuration Debug \
   -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath DerivedData build \

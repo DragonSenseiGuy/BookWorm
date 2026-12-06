@@ -901,5 +901,9 @@ extension MarketplaceStore {
         myListings = mine
         cartListingIDs = cart
     }
+
+    func loadCaptureError(_ message: String) {
+        errorMessage = message
+    }
 }
 #endif

@@ -10,8 +10,8 @@ enum UICapture {
     static var initialTab: Int {
         switch screen {
         case "saved", "saved-empty": 1
-        case "sell", "sell-empty", "composer", "picker", "signin": 2
-        case "buy", "buy-empty", "cart", "cart-empty", "listing": 3
+        case "sell", "sell-empty", "composer", "picker", "signin", "signin-error": 2
+        case "buy", "buy-empty", "buy-error", "cart", "cart-empty", "listing": 3
         default: 0
         }
     }
@@ -91,7 +91,7 @@ enum UICapture {
             listing(7, modern[5], seller: userID, conditions[1 % conditions.count], cents: 650, notes: ""),
         ]
         let marketplace = MarketplaceStore(defaults: defaults)
-        let isEmpty = screen?.hasSuffix("-empty") == true
+        let isEmpty = screen?.hasSuffix("-empty") == true || screen == "buy-error"
         marketplace.loadCaptureFixture(
             userID: userID,
             available: isEmpty ? [] : available,
@@ -100,8 +100,15 @@ enum UICapture {
         )
 
         let authentication = AuthenticationStore(client: nil)
-        let signedIn = screen != "signin"
-        authentication.loadCaptureFixture(userID: signedIn ? userID : nil, email: signedIn ? "reader@example.com" : nil)
+        let signedIn = screen?.hasPrefix("signin") != true
+        authentication.loadCaptureFixture(
+            userID: signedIn ? userID : nil,
+            email: signedIn ? "reader@example.com" : nil,
+            error: screen == "signin-error" ? "Incorrect email or password." : nil
+        )
+        if screen == "buy-error" {
+            marketplace.loadCaptureError("Unable to load marketplace listings. Check your connection and try again.")
+        }
         return (library, marketplace, authentication)
     }
 }

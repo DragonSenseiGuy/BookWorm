@@ -178,8 +178,9 @@ final class AuthenticationStore {
 #if DEBUG
 extension AuthenticationStore {
     /// Fixed account state for screenshot capture.
-    func loadCaptureFixture(userID: UUID?, email: String?) {
+    func loadCaptureFixture(userID: UUID?, email: String?, error: String? = nil) {
         isCaptureFixture = true
+        errorMessage = error
         isRestoringSession = false
         self.userID = userID
         self.email = email

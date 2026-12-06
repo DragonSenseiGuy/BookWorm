@@ -155,7 +155,7 @@ struct BuyView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage = marketplace.errorMessage,
                           marketplace.availableListings.isEmpty {
-                    MarketplaceErrorBanner(message: errorMessage) {
+                    MarketplaceErrorBanner(message: errorMessage, fillsScreen: true) {
                         guard let userID = authentication.userID else { return }
                         Task { await marketplace.refresh(for: userID) }
                     }
@@ -558,6 +558,7 @@ private struct ListingComposerView: View {
 
 private struct MarketplaceErrorBanner: View {
     let message: String
+    var fillsScreen = false
     let retry: () -> Void
 
     var body: some View {
@@ -566,7 +567,8 @@ private struct MarketplaceErrorBanner: View {
             title: "Couldn’t load listings",
             message: message,
             actionTitle: "Try again",
-            action: retry
+            action: retry,
+            fillsScreen: fillsScreen
         )
     }
 }
