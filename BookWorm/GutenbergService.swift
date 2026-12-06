@@ -310,7 +310,7 @@ actor GutenbergService {
     private static let headingPattern = /^(chapter|book|part|stave|volume|act|canto)\s+([0-9]+|[ivxlcdm]+|[a-z-]+)\b.*$/
         .ignoresCase()
     /// "Letter 4" and "Letter the First" are sections; "Letter from Miss Mina Murray…" is a caption inside a chapter.
-    private static let letterPattern = /^letter\s+([0-9]+|[ivxlc]+|the\s+[a-z-]+)\b.*$/
+    private static let letterPattern = /^letter\s+([0-9]+(?:st|nd|rd|th)?|[ivxlc]+|the\s+[a-z0-9-]+)\b.*$/
         .ignoresCase()
 
     private static func isHeading(_ line: String) -> Bool {
