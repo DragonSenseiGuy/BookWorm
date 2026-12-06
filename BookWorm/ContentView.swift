@@ -5,17 +5,21 @@ struct ContentView: View {
     @Environment(MarketplaceStore.self) private var marketplace
     @Environment(\.scenePhase) private var scenePhase
 
+    @State private var selection = ContentView.initialTab
+
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             HomeView()
                 .tabItem {
                     Label("Discover", systemImage: "book")
                 }
+                .tag(0)
 
             SavedBooksView()
                 .tabItem {
                     Label("Saved", systemImage: "bookmark")
                 }
+                .tag(1)
 
             AuthenticationGate(title: "Sell", systemImage: "tag") {
                 SellView()
@@ -23,6 +27,7 @@ struct ContentView: View {
                 .tabItem {
                     Label("Sell", systemImage: "tag")
                 }
+                .tag(2)
 
             AuthenticationGate(title: "Buy", systemImage: "bag") {
                 BuyView()
@@ -30,6 +35,7 @@ struct ContentView: View {
                 .tabItem {
                     Label("Buy", systemImage: "bag")
                 }
+                .tag(3)
         }
         .tint(Theme.textPrimary)
         .onChange(of: authentication.userID, initial: true) { _, newUserID in
@@ -49,6 +55,16 @@ struct ContentView: View {
             guard newPhase == .active, let userID = authentication.userID else { return }
             Task { await marketplace.refreshWhenActive(for: userID) }
         }
+    }
+}
+
+extension ContentView {
+    static var initialTab: Int {
+        #if DEBUG
+        UICapture.initialTab
+        #else
+        0
+        #endif
     }
 }
 
@@ -85,9 +101,9 @@ struct HomeView: View {
                         searchField
                         genrePicker
                     }
-                    continueReadingSection
-                    recentlyViewedSection
                     if selectedGenre == nil {
+                        continueReadingSection
+                        recentlyViewedSection
                         freeToReadSection
                     }
                     catalogSection
@@ -104,9 +120,22 @@ struct HomeView: View {
             .navigationTitle("Discover")
         }
         .task {
+            #if DEBUG
+            if UICapture.screen == "genre" {
+                selectedGenre = "Fantasy"
+                await catalog.loadGenre("Fantasy")
+                return
+            }
+            #endif
             if catalog.books.isEmpty {
                 await catalog.loadHome()
             }
+            #if DEBUG
+            if UICapture.screen == "discover-bottom" {
+                try? await Task.sleep(for: .seconds(2))
+                scrollPosition.scrollTo(edge: .bottom)
+            }
+            #endif
         }
         .onDisappear {
             catalog.cancelRequest()
@@ -180,7 +209,7 @@ struct HomeView: View {
                 SectionHeader("Continue reading")
 
                 VStack(spacing: 0) {
-                    ForEach(Array(library.continueReading.enumerated()), id: \.element.id) { index, activity in
+                    ForEach(Array(library.continueReading.prefix(2).enumerated()), id: \.element.id) { index, activity in
                         if index > 0 {
                             RowDivider(leading: 76)
                         }
@@ -204,14 +233,15 @@ struct HomeView: View {
 
     @ViewBuilder
     private var recentlyViewedSection: some View {
-        if !library.recentlyViewed.isEmpty {
+        let books = library.recentlyViewed.filter { $0.progress <= 0 || $0.progress >= 1 }.map(\.book)
+        if !books.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader("Recently viewed")
                     .padding(.horizontal, Theme.horizontalPadding)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(library.recentlyViewed.map(\.book)) { book in
+                        ForEach(books) { book in
                             NavigationLink {
                                 BookDetailView(book: book)
                             } label: {
@@ -456,6 +486,11 @@ struct SearchResultsView: View {
         .onSubmit(of: .search) {
             submit(searchText)
         }
+        #if DEBUG
+        .task {
+            if UICapture.screen == "search-results" { submit("dune") }
+        }
+        #endif
         .task(id: searchText) {
             guard submittedQuery == nil else { return }
 

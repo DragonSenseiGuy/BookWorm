@@ -374,6 +374,7 @@ final class MarketplaceStore {
     private var realtimeUserID: UUID?
     private var realtimeChannel: RealtimeChannelV2?
     private var realtimeRunID: UUID?
+    private var isCaptureFixture = false
 
     init(
         client: SupabaseClient? = nil,
@@ -401,6 +402,7 @@ final class MarketplaceStore {
     }
 
     func refresh(for userID: UUID) async {
+        if isCaptureFixture { return }
         guard currentUserID == userID else { return }
         startRealtime(for: userID)
         refreshTask?.cancel()
@@ -413,6 +415,7 @@ final class MarketplaceStore {
     }
 
     func startRealtime(for userID: UUID) {
+        if isCaptureFixture { return }
         guard currentUserID == userID else { return }
         guard realtimeUserID != userID || realtimeTask == nil else { return }
 
@@ -579,6 +582,7 @@ final class MarketplaceStore {
     }
 
     func prepare(for userID: UUID?) {
+        if isCaptureFixture { return }
         guard currentUserID != userID else { return }
         refreshTask?.cancel()
         refreshTask = nil
@@ -886,3 +890,20 @@ private struct ListingInvalidationDTO: Decodable {
         case invalidatedAt = "invalidated_at"
     }
 }
+
+#if DEBUG
+extension MarketplaceStore {
+    /// Fixed listings for screenshot capture; disables network refresh.
+    func loadCaptureFixture(userID: UUID, available: [BookListing], mine: [BookListing], cart: [UUID]) {
+        isCaptureFixture = true
+        currentUserID = userID
+        availableListings = available
+        myListings = mine
+        cartListingIDs = cart
+    }
+
+    func loadCaptureError(_ message: String) {
+        errorMessage = message
+    }
+}
+#endif

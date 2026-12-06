@@ -18,6 +18,7 @@ final class AuthenticationStore {
     private let client: SupabaseClient?
     private let configurationError: String?
     private var authStateTask: Task<Void, Never>?
+    private var isCaptureFixture = false
 
     init(client: SupabaseClient?, configurationError: String? = nil) {
         self.client = client
@@ -28,7 +29,7 @@ final class AuthenticationStore {
     var isAuthenticated: Bool { userID != nil }
 
     var unavailableMessage: String? {
-        guard client == nil else { return nil }
+        guard client == nil, !isCaptureFixture else { return nil }
         return configurationError ?? "Supabase is not configured on this device."
     }
 
@@ -173,6 +174,19 @@ final class AuthenticationStore {
         }
     }
 }
+
+#if DEBUG
+extension AuthenticationStore {
+    /// Fixed account state for screenshot capture.
+    func loadCaptureFixture(userID: UUID?, email: String?, error: String? = nil) {
+        isCaptureFixture = true
+        errorMessage = error
+        isRestoringSession = false
+        self.userID = userID
+        self.email = email
+    }
+}
+#endif
 
 struct AuthenticationGate<Content: View>: View {
     @Environment(AuthenticationStore.self) private var authentication

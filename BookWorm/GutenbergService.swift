@@ -184,7 +184,7 @@ actor GutenbergService {
 
     static func parse(_ raw: String) -> [ReaderChapter] {
         let text = raw.replacingOccurrences(of: "\r\n", with: "\n")
-        let blocks = body(of: text)
+        let blocks = withoutIllustrations(body(of: text))
             .components(separatedBy: "\n\n")
             .map { $0.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
             .filter { !$0.isEmpty }
@@ -320,6 +320,17 @@ actor GutenbergService {
         if line.wholeMatch(of: letterPattern) != nil { return true }
         if line.wholeMatch(of: /^[IVXLC]+\.?$/) != nil { return true }
         return line.wholeMatch(of: /^[IVXLC]+\.\s+[A-Z][A-Z0-9’',.\- ]+$/) != nil
+    }
+
+    /// Drops "[Illustration: …]" notes, keeping a chapter heading set inside one.
+    private static func withoutIllustrations(_ text: String) -> String {
+        text.replacing(/\[Illustration[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]/) { match in
+            let heading = match.output
+                .split(separator: "\n")
+                .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "[] \t")) }
+                .first(where: isHeading)
+            return heading.map { "\n\n\($0)\n\n" } ?? ""
+        }
     }
 
     private static func cleaned(_ paragraph: String) -> String {

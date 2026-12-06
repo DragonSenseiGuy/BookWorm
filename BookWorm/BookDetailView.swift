@@ -134,23 +134,30 @@ struct BookDetailView: View {
     }
 
     private var actions: some View {
-        HStack(spacing: 10) {
-            if gutenbergID != nil {
-                Button {
-                    isReading = true
-                } label: {
-                    Label(library.progress(for: book) > 0 ? "Continue reading" : "Read", systemImage: "book")
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { actionButtons(compactSave: true) }
+            VStack(spacing: 10) { actionButtons(compactSave: false) }
+        }
+    }
+
+    @ViewBuilder
+    private func actionButtons(compactSave: Bool) -> some View {
+        if gutenbergID != nil {
+            Button {
+                isReading = true
+            } label: {
+                Label(library.progress(for: book) > 0 ? "Continue reading" : "Read", systemImage: "book")
+            }
+            .buttonStyle(.primary)
+
+            saveButton
+                .buttonStyle(.secondary)
+                .fixedSize(horizontal: compactSave, vertical: false)
+        } else {
+            saveButton
                 .buttonStyle(.primary)
 
-                saveButton
-                    .buttonStyle(.secondary)
-            } else {
-                saveButton
-                    .buttonStyle(.primary)
-            }
-
-            if gutenbergID == nil, let previewURL = book.previewURL {
+            if let previewURL = book.previewURL {
                 Button {
                     browserPage = BrowserPage(url: previewURL)
                 } label: {

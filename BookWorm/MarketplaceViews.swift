@@ -89,6 +89,12 @@ struct SellView: View {
             }
             .screenBackground()
             .navigationTitle("Sell")
+            #if DEBUG
+            .task {
+                if UICapture.screen == "composer" { editingListing = marketplace.myListings.first }
+                if UICapture.screen == "picker" { isAddingListing = true }
+            }
+            #endif
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Refresh", systemImage: "arrow.clockwise") {
@@ -149,7 +155,7 @@ struct BuyView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage = marketplace.errorMessage,
                           marketplace.availableListings.isEmpty {
-                    MarketplaceErrorBanner(message: errorMessage) {
+                    MarketplaceErrorBanner(message: errorMessage, fillsScreen: true) {
                         guard let userID = authentication.userID else { return }
                         Task { await marketplace.refresh(for: userID) }
                     }
@@ -160,7 +166,8 @@ struct BuyView: View {
                     StatusMessage(
                         symbol: "books.vertical",
                         title: "No books for sale",
-                        message: "Used copies listed by readers will appear here."
+                        message: "Used copies listed by readers will appear here.",
+                        fillsScreen: true
                     )
                     .padding(Theme.horizontalPadding)
                     .readableWidth()
@@ -169,7 +176,8 @@ struct BuyView: View {
                     StatusMessage(
                         symbol: "magnifyingglass",
                         title: "No matches",
-                        message: "No listings match “\(searchText)”."
+                        message: "No listings match “\(searchText)”.",
+                        fillsScreen: true
                     )
                     .padding(Theme.horizontalPadding)
                     .readableWidth()
@@ -208,6 +216,15 @@ struct BuyView: View {
                 }
             }
             .navigationTitle("Buy")
+            #if DEBUG
+            .task {
+                switch UICapture.screen {
+                case "cart", "cart-empty": showingCart = true
+                case "listing": selectedListing = marketplace.availableListings.first
+                default: break
+                }
+            }
+            #endif
             .searchable(text: $searchText, prompt: "Find used books")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -278,23 +295,15 @@ private struct MarketplaceListingCard: View {
     var body: some View {
         Button(action: openDetails) {
             BookTile(book: listing.book) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(listing.price, format: .currency(code: "USD"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.accent)
-                        .fixedSize()
-                        .layoutPriority(1)
-                    Text(listing.condition.title)
+                        .lineLimit(1)
+                    Text(marketplace.isInCart(listing) ? "\(listing.condition.title) · In cart" : listing.condition.title)
                         .font(.caption)
                         .foregroundStyle(Theme.textTertiary)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    if marketplace.isInCart(listing) {
-                        Image(systemName: "checkmark")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.textPrimary)
-                            .accessibilityLabel("In cart")
-                    }
+                        .lineLimit(2)
                 }
                 .padding(.top, 4)
             }
@@ -459,6 +468,7 @@ private struct ListingComposerView: View {
                                 self.selectedBook = nil
                             }
                         }
+                        .listRowBackground(Theme.surface)
 
                         Section("Listing details") {
                             Picker("Condition", selection: $condition) {
@@ -475,6 +485,7 @@ private struct ListingComposerView: View {
                             TextField("Notes (optional)", text: $notes, axis: .vertical)
                                 .lineLimit(3...6)
                         }
+                        .listRowBackground(Theme.surface)
                     }
                     .scrollContentBackground(.hidden)
                     .background(Theme.background)
@@ -547,6 +558,7 @@ private struct ListingComposerView: View {
 
 private struct MarketplaceErrorBanner: View {
     let message: String
+    var fillsScreen = false
     let retry: () -> Void
 
     var body: some View {
@@ -555,7 +567,8 @@ private struct MarketplaceErrorBanner: View {
             title: "Couldn’t load listings",
             message: message,
             actionTitle: "Try again",
-            action: retry
+            action: retry,
+            fillsScreen: fillsScreen
         )
     }
 }
@@ -647,7 +660,9 @@ private struct BookPickerView: View {
     }
 
     private func pickerStatus(_ message: StatusMessage) -> some View {
-        message
+        var message = message
+        message.fillsScreen = true
+        return message
             .padding(Theme.horizontalPadding)
             .readableWidth()
             .frame(maxHeight: .infinity, alignment: .top)
@@ -656,6 +671,7 @@ private struct BookPickerView: View {
 
 private struct CartView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(MarketplaceStore.self) private var marketplace
     @State private var showingConfirmation = false
 
@@ -666,7 +682,8 @@ private struct CartView: View {
                     StatusMessage(
                         symbol: "cart",
                         title: "Your cart is empty",
-                        message: "Add a used book from the Buy tab."
+                        message: "Add a used book from the Buy tab.",
+                        fillsScreen: true
                     )
                     .padding(Theme.horizontalPadding)
                     .readableWidth()
@@ -675,10 +692,18 @@ private struct CartView: View {
                     List {
                         Section {
                             ForEach(marketplace.cartListings) { listing in
-                                BookRow(book: listing.book, detail: listing.condition.title) {
-                                    Text(listing.price, format: .currency(code: "USD"))
-                                        .font(.subheadline.weight(.medium))
-                                        .foregroundStyle(Theme.textPrimary)
+                                let price = listing.price.formatted(.currency(code: "USD"))
+                                Group {
+                                    if dynamicTypeSize.isAccessibilitySize {
+                                        BookRow(book: listing.book, detail: "\(listing.condition.title) · \(price)")
+                                    } else {
+                                        BookRow(book: listing.book, detail: listing.condition.title) {
+                                            Text(price)
+                                                .font(.subheadline.weight(.medium))
+                                                .foregroundStyle(Theme.textPrimary)
+                                                .fixedSize()
+                                        }
+                                    }
                                 }
                                 .swipeActions {
                                     Button("Remove", role: .destructive) {
@@ -688,6 +713,7 @@ private struct CartView: View {
                                 }
                             }
                         }
+                        .listRowBackground(Theme.surface)
 
                         Section {
                             HStack {
@@ -700,9 +726,10 @@ private struct CartView: View {
                                     .foregroundStyle(Theme.accent)
                             }
                         }
+                        .listRowBackground(Theme.surface)
                     }
+                    .contentMargins(.top, 8, for: .scrollContent)
                     .scrollContentBackground(.hidden)
-                    .listRowBackground(Theme.surface)
                     .safeAreaInset(edge: .bottom) {
                         Button("Checkout") {
                             showingConfirmation = true
