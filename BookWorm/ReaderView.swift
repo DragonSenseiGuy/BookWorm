@@ -194,14 +194,23 @@ struct ReaderView: View {
         errorMessage = nil
         do {
             let loaded = try await GutenbergService.shared.chapters(for: gutenbergID)
+            let saved = library.progress(for: book)
+            var hasBookmark = false
             if let position = library.readerPosition(for: book), position.chapter < loaded.count {
+                hasBookmark = true
                 chapterIndex = position.chapter
                 pendingRestore = position.paragraph > 0 ? position.paragraph : nil
-            } else if loaded.count > 1, loaded[0].title == GutenbergService.frontMatterTitle {
-                chapterIndex = 1
+            } else {
+                let first = loaded.count > 1 && loaded[0].title == GutenbergService.frontMatterTitle ? 1 : 0
+                // No bookmark yet: start near the progress set on the detail page.
+                let approximate = saved < 1 ? Int(saved * Double(loaded.count)) : 0
+                chapterIndex = min(max(first, approximate), max(loaded.count - 1, 0))
             }
             chapters = loaded
-            recordProgress()
+            // Opening must not replace progress set with the slider; only a bookmark or a first read sets it.
+            if saved == 0 || (hasBookmark && saved < chapterProgress) {
+                recordProgress()
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -215,9 +224,14 @@ struct ReaderView: View {
         savePosition()
     }
 
+    private var chapterProgress: Double {
+        guard !chapters.isEmpty else { return 0 }
+        return min(Double(chapterIndex + 1) / Double(chapters.count), 0.99)
+    }
+
     private func recordProgress() {
         guard !chapters.isEmpty else { return }
-        let progress = min(Double(chapterIndex + 1) / Double(chapters.count), 0.99)
+        let progress = chapterProgress
         if library.progress(for: book) < 1 || chapterIndex < chapters.count - 1 {
             library.setProgress(progress, for: book)
         }
