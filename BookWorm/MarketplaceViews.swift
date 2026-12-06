@@ -166,7 +166,8 @@ struct BuyView: View {
                     StatusMessage(
                         symbol: "books.vertical",
                         title: "No books for sale",
-                        message: "Used copies listed by readers will appear here."
+                        message: "Used copies listed by readers will appear here.",
+                        fillsScreen: true
                     )
                     .padding(Theme.horizontalPadding)
                     .readableWidth()
@@ -175,7 +176,8 @@ struct BuyView: View {
                     StatusMessage(
                         symbol: "magnifyingglass",
                         title: "No matches",
-                        message: "No listings match “\(searchText)”."
+                        message: "No listings match “\(searchText)”.",
+                        fillsScreen: true
                     )
                     .padding(Theme.horizontalPadding)
                     .readableWidth()
@@ -217,7 +219,7 @@ struct BuyView: View {
             #if DEBUG
             .task {
                 switch UICapture.screen {
-                case "cart": showingCart = true
+                case "cart", "cart-empty": showingCart = true
                 case "listing": selectedListing = marketplace.availableListings.first
                 default: break
                 }
@@ -656,7 +658,9 @@ private struct BookPickerView: View {
     }
 
     private func pickerStatus(_ message: StatusMessage) -> some View {
-        message
+        var message = message
+        message.fillsScreen = true
+        return message
             .padding(Theme.horizontalPadding)
             .readableWidth()
             .frame(maxHeight: .infinity, alignment: .top)
@@ -676,7 +680,8 @@ private struct CartView: View {
                     StatusMessage(
                         symbol: "cart",
                         title: "Your cart is empty",
-                        message: "Add a used book from the Buy tab."
+                        message: "Add a used book from the Buy tab.",
+                        fillsScreen: true
                     )
                     .padding(Theme.horizontalPadding)
                     .readableWidth()

@@ -10,8 +10,8 @@ enum UICapture {
     static var initialTab: Int {
         switch screen {
         case "saved", "saved-empty": 1
-        case "sell", "composer", "picker", "signin": 2
-        case "buy", "cart", "listing": 3
+        case "sell", "sell-empty", "composer", "picker", "signin": 2
+        case "buy", "buy-empty", "cart", "cart-empty", "listing": 3
         default: 0
         }
     }
@@ -91,7 +91,13 @@ enum UICapture {
             listing(7, modern[5], seller: userID, conditions[1 % conditions.count], cents: 650, notes: ""),
         ]
         let marketplace = MarketplaceStore(defaults: defaults)
-        marketplace.loadCaptureFixture(userID: userID, available: available, mine: mine, cart: [available[0].id, available[2].id])
+        let isEmpty = screen?.hasSuffix("-empty") == true
+        marketplace.loadCaptureFixture(
+            userID: userID,
+            available: isEmpty ? [] : available,
+            mine: isEmpty ? [] : mine,
+            cart: isEmpty ? [] : [available[0].id, available[2].id]
+        )
 
         let authentication = AuthenticationStore(client: nil)
         let signedIn = screen != "signin"

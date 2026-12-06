@@ -348,8 +348,18 @@ struct StatusMessage: View {
     let message: String
     var actionTitle: String?
     var action: (() -> Void)?
+    /// Whole-screen empty state: centred, without the card.
+    var fillsScreen = false
 
     var body: some View {
+        if fillsScreen {
+            content.frame(maxHeight: .infinity)
+        } else {
+            content.card()
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(.title3)
@@ -374,7 +384,6 @@ struct StatusMessage: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .padding(.horizontal, 20)
-        .card()
     }
 }
 
