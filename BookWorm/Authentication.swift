@@ -183,7 +183,9 @@ struct AuthenticationGate<Content: View>: View {
     var body: some View {
         if authentication.isRestoringSession {
             NavigationStack {
-                ProgressView("Restoring your session…")
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .screenBackground()
                     .navigationTitle(title)
             }
         } else if authentication.isAuthenticated {
@@ -196,8 +198,8 @@ struct AuthenticationGate<Content: View>: View {
 
 private struct AuthenticationView: View {
     private enum Mode: String, CaseIterable, Identifiable {
-        case signIn = "Sign In"
-        case signUp = "Create Account"
+        case signIn = "Sign in"
+        case signUp = "Create account"
 
         var id: Self { self }
     }
@@ -211,78 +213,89 @@ private struct AuthenticationView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Label("Sign in to use the marketplace", systemImage: systemImage)
-                        .font(.headline)
-                    Text("Home and Saved remain available without an account.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Image(systemName: systemImage)
+                            .font(.title3)
+                            .foregroundStyle(Theme.accent)
+                            .padding(.bottom, 6)
+                        Text("Sign in to \(title.lowercased())")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("Discover and Saved work without an account.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .padding(.top, 8)
 
-                if let unavailableMessage = authentication.unavailableMessage {
-                    Section {
-                        ContentUnavailableView(
-                            "Marketplace unavailable",
-                            systemImage: "person.crop.circle.badge.exclamationmark",
-                            description: Text(unavailableMessage)
+                    if let unavailableMessage = authentication.unavailableMessage {
+                        StatusMessage(
+                            symbol: "person.crop.circle.badge.exclamationmark",
+                            title: "Marketplace unavailable",
+                            message: unavailableMessage
                         )
-                    }
-                } else {
-                    Section {
-                        Picker("Authentication mode", selection: $mode) {
-                            ForEach(Mode.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-
-                        TextField("Email", text: $email)
-                            .textContentType(.emailAddress)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-
-                        SecureField("Password", text: $password)
-                            .textContentType(mode == .signUp ? .newPassword : .password)
-                            .onSubmit(submit)
-                    }
-
-                    if let errorMessage = authentication.errorMessage {
-                        Section {
-                            Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.red)
-                        }
-                    }
-
-                    if let noticeMessage = authentication.noticeMessage {
-                        Section {
-                            Label(noticeMessage, systemImage: "envelope.badge")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Section {
-                        Button(action: submit) {
-                            HStack {
-                                Spacer()
-                                if authentication.isSubmitting {
-                                    ProgressView()
-                                } else {
-                                    Text(mode.rawValue)
-                                        .fontWeight(.semibold)
-                                }
-                                Spacer()
-                            }
-                        }
-                        .disabled(authentication.isSubmitting)
+                    } else {
+                        form
                     }
                 }
+                .padding(.horizontal, Theme.horizontalPadding)
+                .padding(.vertical, 12)
+                .readableWidth(440)
             }
+            .screenBackground()
             .navigationTitle(title)
             .onChange(of: mode) {
                 authentication.clearMessages()
             }
+        }
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("Authentication mode", selection: $mode) {
+                ForEach(Mode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.bottom, 4)
+
+            TextField("Email", text: $email)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .fieldStyle()
+
+            SecureField("Password", text: $password)
+                .textContentType(mode == .signUp ? .newPassword : .password)
+                .onSubmit(submit)
+                .fieldStyle()
+
+            if let errorMessage = authentication.errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(Color(red: 0.95, green: 0.45, blue: 0.42))
+            }
+
+            if let noticeMessage = authentication.noticeMessage {
+                Label(noticeMessage, systemImage: "envelope")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+
+            Button(action: submit) {
+                if authentication.isSubmitting {
+                    ProgressView()
+                        .tint(Theme.background)
+                } else {
+                    Text(mode.rawValue)
+                }
+            }
+            .buttonStyle(.primary)
+            .disabled(authentication.isSubmitting)
+            .padding(.top, 4)
         }
     }
 

@@ -9,7 +9,7 @@ struct ContentView: View {
         TabView {
             HomeView()
                 .tabItem {
-                    Label("Home", systemImage: "house")
+                    Label("Discover", systemImage: "book")
                 }
 
             SavedBooksView()
@@ -24,14 +24,14 @@ struct ContentView: View {
                     Label("Sell", systemImage: "tag")
                 }
 
-            AuthenticationGate(title: "Buy", systemImage: "storefront") {
+            AuthenticationGate(title: "Buy", systemImage: "bag") {
                 BuyView()
             }
                 .tabItem {
-                    Label("Buy", systemImage: "storefront")
+                    Label("Buy", systemImage: "bag")
                 }
         }
-        .tint(Theme.accent)
+        .tint(Theme.textPrimary)
         .onChange(of: authentication.userID, initial: true) { _, newUserID in
             marketplace.prepare(for: newUserID)
         }
@@ -52,13 +52,14 @@ struct ContentView: View {
     }
 }
 
+// MARK: - Discover
+
 struct HomeView: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showReels = false
     @State private var selectedReelID: String?
-    @State private var selectedGenre: UUID?
+    @State private var selectedGenre: String?
     @State private var catalog = CatalogStore()
     // Preserved across the full-screen reel cover so home returns where it left off.
     @State private var scrollPosition = ScrollPosition(edge: .top)
@@ -78,28 +79,26 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                backgroundWash
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 32) {
-                        header
-                        searchBar
-                        continueReadingSection
-                        recentlyViewedSection
-                        genreSection
-                        trendingSection
-                        watchSection
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        searchField
+                        genrePicker
                     }
-                    .padding(.bottom, 32)
+                    continueReadingSection
+                    recentlyViewedSection
+                    catalogSection
+                    watchSection
                 }
-                .scrollBounceBehavior(.always)
-                .scrollPosition($scrollPosition)
-                .refreshable {
-                    await catalog.refresh()
-                }
+                .padding(.top, 4)
+                .padding(.bottom, 32)
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .scrollPosition($scrollPosition)
+            .refreshable {
+                await catalog.refresh()
+            }
+            .screenBackground()
+            .navigationTitle("Discover")
         }
         .task {
             if catalog.books.isEmpty {
@@ -114,252 +113,182 @@ struct HomeView: View {
         }
     }
 
-    private var backgroundWash: some View {
-        Group {
-            if colorScheme == .dark {
-                Theme.background
-            } else {
-                LinearGradient(
-                    colors: [Theme.warmPaper, Theme.warmHighlight.opacity(0.75), Theme.warmPaper],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            }
-        }
-        .ignoresSafeArea()
-    }
+    // MARK: Search
 
-    // MARK: - Header
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("BOOKWORM")
-                .font(.caption.weight(.bold))
-                .tracking(1.4)
-                .foregroundStyle(Theme.accent)
-
-            Text("Find your next story")
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-
-            Text("Discover books to read, save, and remember.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    // MARK: - Search Bar
-
-    private var searchBar: some View {
+    private var searchField: some View {
         NavigationLink {
             SearchResultsView()
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                Text("Search books")
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.textTertiary)
+                Text("Title, author, or ISBN")
+                    .foregroundStyle(Theme.textTertiary)
                 Spacer()
             }
-            .font(.body)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 13)
-            .background(Theme.searchField, in: Capsule())
+            .fieldStyle()
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Theme.horizontalPadding)
+        .accessibilityLabel("Search books")
         .accessibilityHint("Opens book search")
     }
 
-    // MARK: - Genre Chips
+    // MARK: Genres
 
-    private var genreSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionHeader("Browse by Genre")
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        ForEach(AppContent.genres) { genre in
-                            let isSelected = selectedGenre == genre.id
-                            Button {
-                                withAnimation(reduceMotion ? nil : .bouncy) {
-                                    selectedGenre = isSelected ? nil : genre.id
-                                }
-                                Task {
-                                    if isSelected {
-                                        await catalog.loadHome()
-                                    } else {
-                                        await catalog.loadGenre(genre.name)
-                                    }
-                                }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: genre.symbol)
-                                    Text(genre.name)
-                                }
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(isSelected ? .white : .primary)
-                                .padding(.horizontal, 20)
-                                .padding(.vertical, 14)
-                            }
-                            .glassEffect(
-                                isSelected
-                                    ? .regular.tint(Theme.accent).interactive()
-                                    : .regular.interactive(),
-                                in: .capsule
-                            )
-                            .accessibilityLabel("\(genre.name) books")
-                            .accessibilityValue(isSelected ? "Selected" : "Not selected")
-                        }
-                    }
-                    .padding(.horizontal, 20)
+    private var genrePicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                genreButton(title: "All", genre: nil)
+                ForEach(AppContent.genres) { genre in
+                    genreButton(title: genre.name, genre: genre.name)
                 }
             }
+            .padding(.horizontal, Theme.horizontalPadding)
         }
     }
 
-    // MARK: - Continue Reading
+    private func genreButton(title: String, genre: String?) -> some View {
+        let isSelected = selectedGenre == genre
+        return Button {
+            guard !isSelected else { return }
+            selectedGenre = genre
+            Task {
+                if let genre {
+                    await catalog.loadGenre(genre)
+                } else {
+                    await catalog.loadHome()
+                }
+            }
+        } label: {
+            Pill(title: title, isSelected: isSelected)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(genre.map { "\($0) books" } ?? "All books")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: Continue Reading
 
     @ViewBuilder
     private var continueReadingSection: some View {
         if !library.continueReading.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                sectionHeader("Continue Reading")
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader("Continue reading")
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 14) {
-                        ForEach(library.continueReading) { activity in
-                            NavigationLink {
-                                BookDetailView(book: activity.book)
-                            } label: {
-                                ContinueReadingCard(activity: activity)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Opens book details")
+                VStack(spacing: 0) {
+                    ForEach(Array(library.continueReading.enumerated()), id: \.element.id) { index, activity in
+                        if index > 0 {
+                            RowDivider(leading: 76)
                         }
-                    }
-                    .padding(.horizontal, 20)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var recentlyViewedSection: some View {
-        if !library.recentlyViewed.isEmpty {
-            bookShelf(
-                title: "Recently Viewed",
-                books: library.recentlyViewed.map(\.book)
-            )
-        }
-    }
-
-    private func bookShelf(title: String, books: [Book]) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionHeader(title)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 14) {
-                    ForEach(books) { book in
                         NavigationLink {
-                            BookDetailView(book: book)
+                            BookDetailView(book: activity.book)
                         } label: {
-                            LibraryBookCard(book: book)
+                            ContinueReadingRow(activity: activity)
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens book details")
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 14)
+                .card()
+            }
+            .padding(.horizontal, Theme.horizontalPadding)
+        }
+    }
+
+    // MARK: Recently Viewed
+
+    @ViewBuilder
+    private var recentlyViewedSection: some View {
+        if !library.recentlyViewed.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader("Recently viewed")
+                    .padding(.horizontal, Theme.horizontalPadding)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(library.recentlyViewed.map(\.book)) { book in
+                            NavigationLink {
+                                BookDetailView(book: book)
+                            } label: {
+                                BookTile(book: book)
+                                    .frame(width: 96)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityHint("Opens book details")
+                        }
+                    }
+                    .padding(.horizontal, Theme.horizontalPadding)
+                }
             }
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(.system(.title2, design: .serif, weight: .bold))
-            .padding(.horizontal, 20)
-            .accessibilityAddTraits(.isHeader)
-    }
+    // MARK: Catalog
 
-    // MARK: - Trending Books
-
-    private var trendingSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Text(catalog.sectionTitle)
-                    .font(.system(.title2, design: .serif, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
-
+    private var catalogSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(title: selectedGenre ?? "Popular now") {
                 if catalog.isLoading && !catalog.books.isEmpty {
                     ProgressView()
                         .controlSize(.small)
                 }
-
-                Spacer()
             }
-            .padding(.horizontal, 20)
 
             if let errorMessage = catalog.errorMessage {
-                CatalogMessage(
+                StatusMessage(
                     symbol: "wifi.exclamationmark",
-                    title: "Unable to Load Books",
+                    title: "Couldn’t load books",
                     message: errorMessage,
-                    actionTitle: "Try Again"
+                    actionTitle: "Try again"
                 ) {
                     Task { await catalog.refresh() }
                 }
-                .padding(.horizontal, 20)
-            }
-
-            if catalog.isLoading && catalog.books.isEmpty {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("Loading books…")
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 220)
-            } else if catalog.books.isEmpty && catalog.errorMessage == nil {
-                CatalogMessage(
+            } else if catalog.isLoading && catalog.books.isEmpty {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 240)
+            } else if catalog.books.isEmpty {
+                StatusMessage(
                     symbol: "books.vertical",
-                    title: "No Books Found",
-                    message: "Try another search or choose a different genre."
+                    title: "No books found",
+                    message: "Try a different genre."
                 )
-                .padding(.horizontal, 20)
-            } else if !catalog.books.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 20) {
-                        ForEach(catalog.books) { book in
-                            NavigationLink {
-                                BookDetailView(book: book)
-                            } label: {
-                                TrendingCard(book: book)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint("Opens book details")
+            } else {
+                LazyVGrid(
+                    columns: Theme.coverGridColumns(for: dynamicTypeSize),
+                    alignment: .leading,
+                    spacing: 24
+                ) {
+                    ForEach(catalog.books) { book in
+                        NavigationLink {
+                            BookDetailView(book: book)
+                        } label: {
+                            BookTile(book: book)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint("Opens book details")
                     }
-                    .padding(.horizontal, 20)
                 }
+                .opacity(catalog.isLoading ? 0.5 : 1)
             }
         }
+        .padding(.horizontal, Theme.horizontalPadding)
     }
 
-    // MARK: - Watch
+    // MARK: Watch
 
     @ViewBuilder
     private var watchSection: some View {
         if !bundledReels.isEmpty {
-            VStack(alignment: .leading, spacing: 16) {
-                sectionHeader("Watch")
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader("Watch")
+                    .padding(.horizontal, Theme.horizontalPadding)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 14) {
+                    HStack(alignment: .top, spacing: 14) {
                         ForEach(bundledReels) { reel in
                             Button {
                                 selectedReelID = reel.id
@@ -371,14 +300,14 @@ struct HomeView: View {
                             .accessibilityLabel("Watch \(reel.format), \(reel.title) by \(reel.author)")
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Theme.horizontalPadding)
                 }
             }
         }
     }
 }
 
-// MARK: - Saved Books
+// MARK: - Saved
 
 struct SavedBooksView: View {
     @Environment(LibraryStore.self) private var library
@@ -387,38 +316,62 @@ struct SavedBooksView: View {
         NavigationStack {
             Group {
                 if library.savedBooks.isEmpty {
-                    ContentUnavailableView {
-                        Label("Build Your Library", systemImage: "books.vertical")
-                    } description: {
-                        Text("Save books you want to read and they’ll stay close at hand.")
-                    } actions: {
-                        NavigationLink("Find Books") {
+                    VStack(spacing: 10) {
+                        Image(systemName: "bookmark")
+                            .font(.title2)
+                            .foregroundStyle(Theme.textTertiary)
+                            .padding(.bottom, 4)
+                        Text("No saved books")
+                            .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("Books you save show up here.")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                        NavigationLink("Browse books") {
                             SearchResultsView()
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primary)
+                        .fixedSize()
+                        .padding(.top, 10)
                     }
+                    .padding(Theme.horizontalPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 16) {
-                            ForEach(library.savedBooks) { book in
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(library.savedBooks.enumerated()), id: \.element.id) { index, book in
+                                if index > 0 {
+                                    RowDivider(leading: 62)
+                                }
                                 NavigationLink {
                                     BookDetailView(book: book)
                                 } label: {
-                                    SearchResultRow(book: book)
+                                    BookRow(book: book, detail: progressText(for: book)) {
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(Theme.textTertiary)
+                                    }
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityHint("Opens book details")
                             }
                         }
-                        .padding(20)
-                        .frame(maxWidth: 720)
-                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, Theme.horizontalPadding)
+                        .readableWidth(alignment: .leading)
                     }
-                    .background(Theme.background)
                 }
             }
-            .navigationTitle("Saved Books")
+            .screenBackground()
+            .navigationTitle("Saved")
         }
+    }
+
+    private func progressText(for book: Book) -> String? {
+        let progress = library.progress(for: book)
+        guard progress > 0 else { return nil }
+        return progress >= 1
+            ? "Finished"
+            : "\(progress.formatted(.percent.precision(.fractionLength(0)))) read"
     }
 }
 
@@ -441,17 +394,21 @@ struct SearchResultsView: View {
 
     var body: some View {
         ScrollView {
-            if submittedQuery == nil {
-                recommendationList
-            } else {
-                results
+            Group {
+                if submittedQuery == nil {
+                    recommendationList
+                } else {
+                    results
+                }
             }
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.vertical, 12)
+            .readableWidth(alignment: .leading)
         }
-        .background(Theme.background)
+        .screenBackground()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
         .searchable(
             text: $searchText,
             placement: .navigationBarDrawer(displayMode: .always),
@@ -477,8 +434,6 @@ struct SearchResultsView: View {
                 } else {
                     await recommendations.search(for: query)
                 }
-            } catch is CancellationError {
-                return
             } catch {
                 return
             }
@@ -490,21 +445,22 @@ struct SearchResultsView: View {
     }
 
     private var recommendationList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(searchText.isEmpty ? "Recommended searches" : "Suggestions")
-                .font(.system(.title2, design: .serif, weight: .bold))
-                .padding(.bottom, 12)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(searchText.isEmpty ? "Suggested" : "Suggestions")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Theme.textTertiary)
+                .padding(.bottom, 4)
 
             if recommendations.isLoading {
-                ProgressView("Finding recommendations…")
+                ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 36)
             } else if let errorMessage = recommendations.errorMessage {
-                CatalogMessage(
+                StatusMessage(
                     symbol: "wifi.exclamationmark",
-                    title: "Unable to Load Recommendations",
+                    title: "Couldn’t load suggestions",
                     message: errorMessage,
-                    actionTitle: "Try Again"
+                    actionTitle: "Try again"
                 ) {
                     Task {
                         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -516,88 +472,86 @@ struct SearchResultsView: View {
                     }
                 }
             } else if recommendedSearches.isEmpty {
-                Text("No suggestions found. Press Search to look for this exact phrase.")
+                Text("No suggestions. Press Search to look for this exact phrase.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 20)
-            }
-
-            if !recommendations.isLoading && recommendations.errorMessage == nil {
+                    .foregroundStyle(Theme.textSecondary)
+                    .padding(.vertical, 16)
+            } else {
                 ForEach(Array(recommendedSearches.enumerated()), id: \.element) { index, query in
+                    if index > 0 {
+                        RowDivider(leading: 30)
+                    }
                     Button {
                         searchText = query
                         submit(query)
                     } label: {
-                        HStack(spacing: 14) {
+                        HStack(spacing: 12) {
                             Image(systemName: "magnifyingglass")
-                                .foregroundStyle(.secondary)
-                                .frame(width: 24)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.textTertiary)
+                                .frame(width: 18)
                             Text(query)
-                                .foregroundStyle(.primary)
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
                             Spacer()
-                            Image(systemName: "arrow.right")
-                                .foregroundStyle(.tertiary)
+                            Image(systemName: "arrow.up.left")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textTertiary)
                         }
+                        .padding(.vertical, 13)
                         .contentShape(Rectangle())
-                        .padding(.vertical, 14)
                     }
                     .buttonStyle(.plain)
-
-                    if index < recommendedSearches.count - 1 {
-                        Divider().padding(.leading, 38)
-                    }
                 }
             }
         }
-        .padding(20)
-        .frame(maxWidth: 720, alignment: .leading)
-        .frame(maxWidth: .infinity)
     }
 
-    @ViewBuilder
     private var results: some View {
-        LazyVStack(spacing: 16) {
+        LazyVStack(alignment: .leading, spacing: 0) {
             if let submittedQuery {
                 Text("Results for “\(submittedQuery)”")
-                    .font(.system(.title2, design: .serif, weight: .bold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.textTertiary)
+                    .padding(.bottom, 8)
                     .accessibilityAddTraits(.isHeader)
             }
 
             if catalog.isLoading {
-                ProgressView("Searching books…")
+                ProgressView()
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 48)
             } else if let errorMessage = catalog.errorMessage {
-                CatalogMessage(
+                StatusMessage(
                     symbol: "wifi.exclamationmark",
-                    title: "Unable to Search",
+                    title: "Couldn’t search",
                     message: errorMessage,
-                    actionTitle: "Try Again"
+                    actionTitle: "Try again"
                 ) {
                     submit(submittedQuery ?? searchText)
                 }
             } else if catalog.books.isEmpty {
-                CatalogMessage(
-                    symbol: "books.vertical",
-                    title: "No Books Found",
+                StatusMessage(
+                    symbol: "magnifyingglass",
+                    title: "No results",
                     message: "Check the spelling or try a different title, author, or subject."
                 )
             } else {
-                ForEach(catalog.books) { book in
+                ForEach(Array(catalog.books.enumerated()), id: \.element.id) { index, book in
+                    if index > 0 {
+                        RowDivider(leading: 62)
+                    }
                     NavigationLink {
                         BookDetailView(book: book)
                     } label: {
-                        SearchResultRow(book: book)
+                        BookRow(book: book, detail: book.publishedDate.map(publicationYear))
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Opens book details")
                 }
             }
         }
-        .padding(20)
-        .frame(maxWidth: 720)
-        .frame(maxWidth: .infinity)
     }
 
     private func submit(_ value: String) {
@@ -609,250 +563,79 @@ struct SearchResultsView: View {
     }
 }
 
-struct SearchResultRow: View {
-    let book: Book
-    @ScaledMetric(relativeTo: .body) private var coverWidth = 72
-    @ScaledMetric(relativeTo: .body) private var coverHeight = 108
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            BookCover(
-                title: book.title,
-                colors: book.coverColors,
-                symbol: book.coverSymbol,
-                imageURL: book.thumbnailURL
-            )
-            .frame(width: coverWidth, height: coverHeight)
-            .shadow(color: .black.opacity(0.12), radius: 3, y: 2)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(book.title)
-                    .font(.system(.headline, design: .serif, weight: .semibold))
-                    .foregroundStyle(.primary)
-                Text(book.authorText)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                if let publishedDate = book.publishedDate, !publishedDate.isEmpty {
-                    Text(publishedDate)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .padding(.top, 4)
-        }
-        .padding(14)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(book.title), \(book.authorText)")
-    }
+func publicationYear(_ date: String) -> String {
+    String(date.prefix(4))
 }
 
-// MARK: - Catalog State
+// MARK: - Continue Reading Row
 
-struct CatalogMessage: View {
-    let symbol: String
-    let title: String
-    let message: String
-    var actionTitle: String?
-    var action: (() -> Void)?
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 28))
-                .foregroundStyle(.secondary)
-            Text(title)
-                .font(.headline)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.center)
-
-            if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .buttonStyle(.borderedProminent)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(20)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
-    }
-}
-
-// MARK: - Continue Reading Card
-
-struct ContinueReadingCard: View {
+struct ContinueReadingRow: View {
     let activity: ReadingActivity
-    @ScaledMetric(relativeTo: .body) private var coverWidth = 54
-    @ScaledMetric(relativeTo: .body) private var coverHeight = 80
-    @ScaledMetric(relativeTo: .body) private var detailsWidth = 150
+    @ScaledMetric(relativeTo: .body) private var coverWidth = 48
 
     var body: some View {
-        HStack(spacing: 12) {
-            BookCover(
-                title: activity.book.title,
-                colors: activity.book.coverColors,
-                symbol: activity.book.coverSymbol,
-                imageURL: activity.book.thumbnailURL
-            )
-                .frame(width: coverWidth, height: coverHeight)
-                .shadow(color: .black.opacity(0.15), radius: 3, y: 2)
+        HStack(spacing: 14) {
+            BookCover(book: activity.book)
+                .frame(width: coverWidth, height: coverWidth * 1.5)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(activity.book.title)
-                    .font(.system(.body, design: .serif, weight: .semibold))
-                    .lineLimit(2)
-                Text(activity.book.authorText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
-                Spacer(minLength: 0)
-                ProgressView(value: activity.progress)
-                    .tint(Theme.ring)
-                Text(activity.progress, format: .percent.precision(.fractionLength(0)))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                Text(activity.book.authorText)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                HStack(spacing: 10) {
+                    ReadingProgressBar(value: activity.progress)
+                    Text(activity.progress, format: .percent.precision(.fractionLength(0)))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .padding(.top, 6)
             }
-            .frame(width: detailsWidth, alignment: .leading)
         }
-        .padding(12)
-        .frame(minHeight: coverHeight)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(activity.book.title), \(activity.book.authorText), \(activity.progress.formatted(.percent.precision(.fractionLength(0)))) read")
-    }
-}
-
-struct LibraryBookCard: View {
-    let book: Book
-    @ScaledMetric(relativeTo: .body) private var cardWidth = 120
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            BookCover(
-                title: book.title,
-                colors: book.coverColors,
-                symbol: book.coverSymbol,
-                imageURL: book.thumbnailURL
-            )
-            .frame(width: 100, height: 150)
-            .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-
-            Text(book.title)
-                .font(.system(.subheadline, design: .serif, weight: .semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-            Text(book.authorText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        .frame(width: cardWidth, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(book.title), \(book.authorText)")
-    }
-}
-
-// MARK: - Trending Card
-
-struct TrendingCard: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    let book: Book
-    @ScaledMetric(relativeTo: .headline) private var cardWidth = 140
-    @ScaledMetric(relativeTo: .headline) private var coverWidth = 120
-    @ScaledMetric(relativeTo: .headline) private var coverHeight = 180
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            BookCover(
-                title: book.title,
-                colors: book.coverColors,
-                symbol: book.coverSymbol,
-                imageURL: book.thumbnailURL
-            )
-                .frame(
-                    width: max(coverWidth, horizontalSizeClass == .regular ? 150 : 0),
-                    height: max(coverHeight, horizontalSizeClass == .regular ? 225 : 0)
-                )
-                .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-
-            Text(book.title)
-                .font(.system(.headline, design: .serif, weight: .semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(3)
-            Text(book.authorText)
-                .font(.subheadline)
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-        }
-        .frame(width: max(cardWidth, horizontalSizeClass == .regular ? 180 : 0), alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(book.title), \(book.authorText)")
     }
 }
 
 // MARK: - Watch Card
 
 struct WatchCard: View {
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let reel: Reel
-    @ScaledMetric(relativeTo: .headline) private var cardWidth = 140
-    @ScaledMetric(relativeTo: .headline) private var cardHeight = 180
 
     var body: some View {
-        ZStack {
+        VStack(alignment: .leading, spacing: 8) {
             LifeExperimentCover(showTitle: false)
+                .aspectRatio(2 / 3, contentMode: .fit)
+                .overlay {
+                    Image(systemName: "play.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .background(.black.opacity(0.6), in: Circle())
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Theme.coverRadius, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Theme.coverRadius, style: .continuous)
+                        .strokeBorder(Theme.border, lineWidth: 1)
+                }
 
-            LinearGradient(
-                colors: [.black.opacity(0.05), .black.opacity(0.15), .black.opacity(0.78)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(reel.format.uppercased())
-                    .font(.caption2.weight(.bold))
-                    .tracking(0.8)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(.ultraThinMaterial, in: Capsule())
-
-                Spacer()
-
-                Image(systemName: "play.fill")
-                    .font(.headline.weight(.bold))
-                    .frame(width: 44, height: 44)
-                    .background(.white, in: Circle())
-                    .foregroundStyle(.black)
-
-                Text(reel.title)
-                    .font(.system(.headline, design: .serif, weight: .bold))
-                    .lineLimit(2)
-                Text(reel.tagline)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(reel.format)
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Theme.textTertiary)
+                Text(reel.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
                     .lineLimit(2)
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .padding(12)
         }
-            .frame(
-                width: max(cardWidth, horizontalSizeClass == .regular ? 180 : 0),
-                height: max(cardHeight, horizontalSizeClass == .regular ? 220 : 0)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(.white.opacity(0.22), lineWidth: 0.5)
-            }
-            .shadow(color: .black.opacity(0.16), radius: 6, y: 3)
+        .frame(width: 120, alignment: .leading)
     }
 }
 

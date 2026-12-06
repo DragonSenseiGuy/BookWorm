@@ -4,58 +4,65 @@ import SafariServices
 struct BookDetailView: View {
     @Environment(LibraryStore.self) private var library
     @State private var browserPage: BrowserPage?
+    @State private var isDescriptionExpanded = false
     let book: Book
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                coverAndTitle
+            VStack(alignment: .leading, spacing: 28) {
+                header
+                actions
                 readingProgress
-                facts
 
                 if let description = nonempty(book.description) {
-                    detailSection("About this book") {
-                        Text(description)
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                    section("About") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(description)
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineSpacing(3)
+                                .lineLimit(isDescriptionExpanded ? nil : 6)
+                                .fixedSize(horizontal: false, vertical: true)
 
-                if !book.categories.compactMap(nonempty).isEmpty {
-                    detailSection("Categories") {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(book.categories.compactMap(nonempty), id: \.self) { category in
-                                    Text(category)
-                                        .font(.subheadline.weight(.medium))
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
-                                        .background(.secondary.opacity(0.12), in: Capsule())
+                            if description.count > 320 {
+                                Button(isDescriptionExpanded ? "Show less" : "Show more") {
+                                    isDescriptionExpanded.toggle()
                                 }
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(Theme.textPrimary)
                             }
                         }
                     }
                 }
 
-                links
+                facts
+
+                let categories = book.categories.compactMap(nonempty)
+                if !categories.isEmpty {
+                    section("Categories") {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(categories, id: \.self) { category in
+                                    Pill(title: category)
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            .padding(20)
-            .frame(maxWidth: 720)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.top, 8)
+            .padding(.bottom, 32)
+            .readableWidth()
         }
-        .background(Theme.background)
-        .navigationTitle("Book Details")
+        .screenBackground()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    library.toggleSaved(book)
-                } label: {
-                    Label(
-                        library.isSaved(book) ? "Remove from Saved Books" : "Save Book",
-                        systemImage: library.isSaved(book) ? "bookmark.fill" : "bookmark"
-                    )
+            if let informationURL = book.informationURL {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("More information", systemImage: "safari") {
+                        browserPage = BrowserPage(url: informationURL)
+                    }
                 }
             }
         }
@@ -68,74 +75,82 @@ struct BookDetailView: View {
         }
     }
 
-    private var coverAndTitle: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 24) {
-                cover
-                title
-            }
+    private var header: some View {
+        HStack(alignment: .top, spacing: 18) {
+            BookCover(book: book)
+                .frame(width: 112, height: 168)
+                .accessibilityLabel("Cover of \(book.title)")
 
-            VStack(alignment: .leading, spacing: 18) {
-                cover
-                    .frame(maxWidth: .infinity, alignment: .center)
-                title
+            VStack(alignment: .leading, spacing: 6) {
+                Text(nonempty(book.title) ?? "Untitled Book")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+
+                let authors = book.authors.compactMap(nonempty)
+                if !authors.isEmpty {
+                    Text(authors.joined(separator: ", "))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if let averageRating = book.averageRating {
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.caption)
+                            .foregroundStyle(Theme.accent)
+                        Text(averageRating.formatted(.number.precision(.fractionLength(1))))
+                            .foregroundStyle(Theme.textPrimary)
+                        if let ratingsCount = book.ratingsCount, ratingsCount > 0 {
+                            Text("· \(ratingsCount.formatted()) ratings")
+                                .foregroundStyle(Theme.textTertiary)
+                        }
+                    }
+                    .font(.footnote)
+                    .padding(.top, 4)
+                    .accessibilityElement(children: .combine)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private var cover: some View {
-        BookCover(
-            title: book.title,
-            colors: book.coverColors,
-            symbol: book.coverSymbol,
-            imageURL: book.thumbnailURL,
-            cornerRadius: 12
-        )
-        .frame(width: 180, height: 270)
-        .shadow(color: .black.opacity(0.18), radius: 10, y: 5)
-        .accessibilityLabel("Cover of \(book.title)")
-    }
-
-    private var title: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(nonempty(book.title) ?? "Untitled Book")
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                .fixedSize(horizontal: false, vertical: true)
-
-            let authors = book.authors.compactMap(nonempty)
-            if !authors.isEmpty {
-                Text(authors.joined(separator: ", "))
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var actions: some View {
+        HStack(spacing: 10) {
+            Button {
+                library.toggleSaved(book)
+            } label: {
+                Label(
+                    library.isSaved(book) ? "Saved" : "Save",
+                    systemImage: library.isSaved(book) ? "bookmark.fill" : "bookmark"
+                )
             }
+            .buttonStyle(.primary)
+            .accessibilityLabel(library.isSaved(book) ? "Remove from Saved" : "Save book")
 
-            if let averageRating = book.averageRating {
-                HStack(spacing: 6) {
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(.yellow)
-                    Text(averageRating.formatted(.number.precision(.fractionLength(1))))
-                        .fontWeight(.semibold)
-                    if let ratingsCount = book.ratingsCount, ratingsCount > 0 {
-                        Text("(\(ratingsCount.formatted()) ratings)")
-                            .foregroundStyle(.secondary)
-                    }
+            if let previewURL = book.previewURL {
+                Button {
+                    browserPage = BrowserPage(url: previewURL)
+                } label: {
+                    Label("Preview", systemImage: "book.pages")
                 }
-                .font(.subheadline)
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.secondary)
             }
         }
     }
 
     private var readingProgress: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("Reading Progress", systemImage: "book.pages")
-                    .font(.headline)
+                Text("Your progress")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
                 Spacer()
                 Text(library.progress(for: book), format: .percent.precision(.fractionLength(0)))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
             }
 
             Slider(
@@ -146,87 +161,46 @@ struct BookDetailView: View {
                 in: 0...1,
                 step: 0.05
             )
-            .tint(Theme.ring)
+            .tint(Theme.accent)
             .accessibilityLabel("Reading progress")
             .accessibilityValue(
                 Text(library.progress(for: book), format: .percent.precision(.fractionLength(0)))
             )
         }
-        .padding(16)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(14)
+        .card()
     }
 
     @ViewBuilder
     private var facts: some View {
-        let publisher = nonempty(book.publisher)
-        let publishedDate = nonempty(book.publishedDate)
+        let rows: [(String, String)] = [
+            nonempty(book.publisher).map { ("Publisher", $0) },
+            nonempty(book.publishedDate).map { ("Published", $0) },
+            book.pageCount.flatMap { $0 > 0 ? ("Pages", $0.formatted()) : nil },
+            nonempty(book.isbn13).map { ("ISBN", $0) }
+        ].compactMap { $0 }
 
-        if publisher != nil || publishedDate != nil || book.pageCount != nil {
-            VStack(spacing: 0) {
-                if let publisher {
-                    factRow(label: "Publisher", value: publisher)
-                }
-                if let publishedDate {
-                    Divider()
-                    factRow(label: "Published", value: publishedDate)
-                }
-                if let pageCount = book.pageCount, pageCount > 0 {
-                    Divider()
-                    factRow(label: "Pages", value: pageCount.formatted())
-                }
-            }
-            .padding(.horizontal, 16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-    }
-
-    @ViewBuilder
-    private var links: some View {
-        if book.previewURL != nil || book.informationURL != nil {
-            VStack(spacing: 12) {
-                if let previewURL = book.previewURL {
-                    Button {
-                        browserPage = BrowserPage(url: previewURL)
-                    } label: {
-                        Label("Open Preview", systemImage: "book.pages")
-                            .frame(maxWidth: .infinity)
+        if !rows.isEmpty {
+            section("Details") {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                        if index > 0 {
+                            RowDivider()
+                        }
+                        DetailRow(label: row.0, value: row.1)
                     }
-                    .buttonStyle(.borderedProminent)
                 }
-
-                if let informationURL = book.informationURL {
-                    Button {
-                        browserPage = BrowserPage(url: informationURL)
-                    } label: {
-                        Label("More Information", systemImage: "safari")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                }
+                .card()
             }
-            .controlSize(.large)
         }
     }
 
-    private func factRow(label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(label)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .multilineTextAlignment(.trailing)
-        }
-        .font(.subheadline)
-        .padding(.vertical, 14)
-    }
-
-    private func detailSection<Content: View>(
+    private func section<Content: View>(
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.title2.bold())
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title)
             content()
         }
     }
